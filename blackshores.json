@@ -9,7 +9,14 @@
         "meta": "[Chờ dòng thông tin]",
         "featured": true,
         "look": "light",
-        "image": "images/shorekeeper.jpg",
+        "image": "images/30.jpg",
+        "tiles": [
+          { "image": "images/30.jpg", "position": "56% 31%" },
+          { "image": "images/54.jpg", "position": "60% 29%" },
+          { "image": "images/14.jpg", "position": "65% 49%" },
+          { "image": "images/Shorekeeper 10.jpg", "position": "45% 28%" },
+          { "image": "images/shorekeeper.jpg", "position": "center" }
+        ],
         "sections": [
           {
             "title": "Profile",
@@ -26,6 +33,7 @@
         "featured": true,
         "look": "dark",
         "image": "",
+        "tiles": [],
         "sections": [
           {
             "title": "Profile",
@@ -41,6 +49,7 @@
         "meta": "Black Shores Members",
         "look": "dark",
         "image": "",
+        "tiles": [],
         "sections": [
           {
             "title": "Consultant",
@@ -56,6 +65,7 @@
         "meta": "Black Shores Members",
         "look": "light",
         "image": "",
+        "tiles": [],
         "sections": [
           {
             "title": "Bloom Bearer",
@@ -71,6 +81,7 @@
         "meta": "Symbol of identity",
         "look": "dark",
         "image": "",
+        "tiles": [],
         "sections": [
           {
             "title": "Blake Bloom",
@@ -94,6 +105,7 @@
         "featured": true,
         "look": "dark",
         "image": "",
+        "tiles": [],
         "sections": [
           {
             "title": "Tethys System",
@@ -125,6 +137,7 @@
         "meta": "Stabilizing device",
         "look": "light",
         "image": "",
+        "tiles": [],
         "sections": [
           {
             "title": "Anchor",
@@ -147,6 +160,7 @@
         "meta": "Adjusting frequencies",
         "look": "dark",
         "image": "",
+        "tiles": [],
         "sections": [
           {
             "title": "Modulation",
@@ -176,6 +190,7 @@
         "meta": "Above the sea",
         "look": "dark",
         "image": "",
+        "tiles": [],
         "sections": [
           {
             "title": "Black Shores Archipelago",
@@ -198,6 +213,7 @@
         "meta": "Underground",
         "look": "light",
         "image": "",
+        "tiles": [],
         "sections": [
           {
             "title": "Modulation Hall",

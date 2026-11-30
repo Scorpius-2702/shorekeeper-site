@@ -608,6 +608,27 @@ function buildTape(entry, sector, index) {
     face.className = `tape-face tape-${side}`;
     tape.append(face);
   }
+  
+  tape.addEventListener('pointerenter', (event) => {
+    if (event.pointerType === 'mouse') {
+      showHud(tape, entry, sector);
+    }
+  });
+  tape.addEventListener('pointerleave', () => {
+    if (hudTape === tape) {
+      hideHud();
+    }
+  });
+  tape.addEventListener('focus', () => {
+    if (tape.matches(':focus-visible')) {
+      showHud(tape, entry, sector);
+    }
+  });
+  tape.addEventListener('blur', () => {
+    if (hudTape === tape) {
+      hideHud();
+    }
+  });
 
   return tape;
 }
@@ -678,6 +699,10 @@ function drift(time) {
   tilt.y += (tilt.targetY - tilt.y) * 0.08;
   bsStage.style.setProperty('--tilt-x', `${tilt.x.toFixed(3)}deg`);
   bsStage.style.setProperty('--tilt-y', `${tilt.y.toFixed(3)}deg`);
+  if (hudTape !== null) {
+    placeHud();
+  }
+
   driftFrame = requestAnimationFrame(drift);
 }
  
@@ -697,6 +722,132 @@ function stopDrift() {
   tilt.targetY = 0;
   bsStage.style.removeProperty('--tilt-x');
   bsStage.style.removeProperty('--tilt-y');
+}
+
+const bsHud = document.querySelector('.bs-hud');
+const hudFrame = bsHud.querySelector('.hud-frame');
+const hudName = bsHud.querySelector('.hud-name');
+const hudMeta = bsHud.querySelector('.hud-meta');
+const hudXY = bsHud.querySelector('.hud-xy');
+const hudWH = bsHud.querySelector('.hud-wh');
+const glyphs = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#/_';
+const tileColors = ['var(--color-ice)', 'var(--color-accent)', 'var(--color-text)', '#2b3a55'];
+ 
+let hudTape = null;
+let hudTimers = [];
+let scrambleTimer = 0;
+ 
+function scramble(element, text) {
+  if (reduceMotion) {
+    element.textContent = text;
+    return;
+  }
+  let step = 0;
+  element.textContent = '';
+  scrambleTimer = setInterval(() => {
+    step++;
+    const shown = Math.min(text.length, Math.round(step * text.length / 16));
+    let out = text.slice(0, shown);
+    for (let i = shown; i < text.length; i++) {
+      if (text[i] === ' ') {
+        out += ' ';
+      } else {
+        out += glyphs[Math.floor(Math.random() * glyphs.length)];
+      }
+    }
+    element.textContent = out;
+    if (shown === text.length) {
+      clearInterval(scrambleTimer);
+    }
+  }, 30);
+}
+
+function placeHud() {
+  const box = hudTape.querySelector('.tape-front').getBoundingClientRect();
+  const stageBox = bsStage.getBoundingClientRect();
+  hudFrame.style.left = `${box.left - stageBox.left - 40}px`;
+  hudFrame.style.top = `${box.top - stageBox.top - 28}px`;
+  hudFrame.style.width = `${box.width + 80}px`;
+  hudFrame.style.height = `${box.height + 56}px`;
+  hudXY.textContent = `x: ${Math.round(box.left)}  y: ${Math.round(box.top)}`;
+  hudWH.textContent = `w: ${Math.round(box.width)}  h: ${Math.round(box.height)}`;
+  const high = box.top + box.height / 2 < stageBox.top + stageBox.height * 0.35;
+  hudFrame.classList.toggle('is-flipped', high);
+}
+ 
+function addTiles(entry) {
+  const count = 10;
+  let tileImages = [];
+  if (entry.tiles && entry.tiles.length > 0) {
+    tileImages = entry.tiles;
+  } else if (entry.image !== '') {
+    tileImages = [{ image: entry.image, position: 'center' }];
+  }
+  let imageIndex = 0;
+  for (let i = 0; i < count; i++) {
+    const tile = document.createElement('span');
+    tile.className = 'hud-tile';
+    const angle = (i + Math.random() * 0.8) / count * Math.PI * 2;
+    const big = i < 3;
+    const width = big ? 60 + Math.random() * 60 : 22 + Math.random() * 40;
+    const height = big ? 40 + Math.random() * 36 : 16 + Math.random() * 24;
+    tile.style.left = `${50 + Math.cos(angle) * 77}%`;
+    tile.style.top = `${50 + Math.sin(angle) * 57}%`;
+    tile.style.width = `${Math.round(width)}px`;
+    tile.style.height = `${Math.round(height)}px`;
+    tile.style.setProperty('--tile-color', tileColors[i % tileColors.length]);
+    hudFrame.append(tile);
+ 
+    let delay = 60 + i * 35 + Math.random() * 60;
+    if (reduceMotion) {
+      delay = 0;
+    }
+    hudTimers.push(setTimeout(() => {
+      tile.classList.add('is-on');
+    }, delay));
+ 
+    if (tileImages.length > 0 && i % 4 !== 3) {
+      const tileImage = tileImages[imageIndex % tileImages.length];
+      imageIndex++;
+      let imageDelay = delay + 180 + Math.random() * 220;
+      if (reduceMotion) {
+        imageDelay = 0;
+      }
+      hudTimers.push(setTimeout(() => {
+        tile.style.backgroundImage = `url("${tileImage.image}")`;
+        if (tileImage.position) {
+          tile.style.backgroundPosition = tileImage.position;
+        }
+        tile.classList.add('is-image');
+      }, imageDelay));
+    }
+  }
+}
+
+function showHud(tape, entry, sector) {
+  hideHud();
+  hudTape = tape;
+  hudMeta.textContent = `Black Shores · ${sector.label} · ${entry.meta}`;
+  scramble(hudName, entry.name);
+  bsHud.hidden = false;
+  placeHud();
+  addTiles(entry);
+}
+ 
+function hideHud() {
+  if (hudTape === null) {
+    return;
+  }
+  hudTape = null;
+  bsHud.hidden = true;
+  clearInterval(scrambleTimer);
+  for (const timer of hudTimers) {
+    clearTimeout(timer);
+  }
+  hudTimers = [];
+  for (const tile of hudFrame.querySelectorAll('.hud-tile')) {
+    tile.remove();
+  }
 }
 
 
@@ -727,6 +878,7 @@ function closeSector() {
   const bar = bars[currentSector];
   bar.removeAttribute('aria-current');
   bsSection.classList.remove('is-open');
+  hideHud();
   bsWorld.textContent = '';
   stopDrift();
   currentSector = -1;
