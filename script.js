@@ -619,7 +619,7 @@ function buildTape(entry, sector, index) {
     }
   });
   tape.addEventListener('pointerleave', () => {
-    if (hudTape === tape) {
+    if (hudTape === tape && readerTape === null) {
       hideHud();
     }
   });
@@ -629,7 +629,7 @@ function buildTape(entry, sector, index) {
     }
   });
   tape.addEventListener('blur', () => {
-    if (hudTape === tape) {
+    if (hudTape === tape && readerTape === null) {
       hideHud();
     }
   });
@@ -744,6 +744,7 @@ let hudTimers = [];
 let scrambleTimer = 0;
  
 function scramble(element, text) {
+  clearInterval(scrambleTimer);
   if (reduceMotion) {
     element.textContent = text;
     return;
@@ -843,6 +844,7 @@ function hideHud() {
   }
   hudTape = null;
   bsHud.hidden = true;
+  bsHud.classList.remove('is-expanding');
   clearInterval(scrambleTimer);
   for (const timer of hudTimers) {
     clearTimeout(timer);
@@ -868,6 +870,8 @@ const readerText = bsReader.querySelector('.reader-text');
  
 let readerTape = null;
 let readerEntry = null;
+let readerTimer = 0;
+const narrowScreen = window.matchMedia('(max-width: 1000px)');
  
 function showTrack(index) {
   const section = readerEntry.sections[index];
@@ -890,8 +894,27 @@ function showTrack(index) {
   readerBody.scrollTop = 0;
 }
 
+function expandHud(tape, entry, sector) {
+  if (hudTape !== tape) {
+    showHud(tape, entry, sector);
+  }
+  hudFrame.getBoundingClientRect();
+  bsHud.classList.add('is-expanding');
+  hudFrame.style.left = '0px';
+  hudFrame.style.top = '0px';
+  hudFrame.style.width = `${bsStage.clientWidth}px`;
+  hudFrame.style.height = `${bsStage.clientHeight}px`;
+}
+ 
+function showReader() {
+  bsReader.hidden = false;
+  scramble(readerTitle, readerEntry.name);
+  bsReader.focus();
+}
+
+
 function openReader(tape, entry, sector) {
-  hideHud();
+  clearTimeout(readerTimer);
   stopDrift();
   readerTape = tape;
   readerEntry = entry;
@@ -914,6 +937,7 @@ function openReader(tape, entry, sector) {
     const button = document.createElement('button');
     button.className = 'track';
     button.type = 'button';
+    button.style.setProperty('--i', i);
     const num = document.createElement('span');
     num.className = 'track-num';
     num.textContent = twoDigits(i + 1);
@@ -936,11 +960,17 @@ function openReader(tape, entry, sector) {
  
   bsWorld.inert = true;
   bsSection.classList.add('is-reading');
-  bsReader.hidden = false;
-  bsReader.focus();
+  if (reduceMotion || narrowScreen.matches) {
+    hideHud();
+    showReader();
+  } else {
+    expandHud(tape, entry, sector);
+    readerTimer = setTimeout(showReader, 400);
+  }
 }
  
 function closeReader(returnFocus) {
+  clearTimeout(readerTimer);
   if (readerTape === null) {
     return;
   }
@@ -951,8 +981,19 @@ function closeReader(returnFocus) {
   bsSection.classList.remove('is-reading');
   bsWorld.inert = false;
   startDrift();
-  if (returnFocus) {
-    tape.focus();
+  if (returnFocus && bsHud.classList.contains('is-expanding')) {
+    placeHud();
+    readerTimer = setTimeout(() => {
+      hideHud();
+      startDrift();
+      tape.focus();
+    }, 480);
+  } else {
+    hideHud();
+    startDrift();
+    if (returnFocus) {
+      tape.focus();
+    }
   }
 }
  
@@ -964,6 +1005,7 @@ readerClose.addEventListener('click', () => {
 
 function openSector(index) {
   closeReader(false);
+  hideHud();
   const sector = sectorData[index];
   currentSector = index;
   for (let i = 0; i < bars.length; i++) {

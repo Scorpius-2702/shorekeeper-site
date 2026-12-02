@@ -2043,6 +2043,65 @@ figcaption {
   }
 }
 
+.bs-world {
+  transition: opacity var(--duration-4) var(--ease-standard);
+}
+ 
+.bs-hud.is-expanding .hud-orbits,
+.bs-hud.is-expanding .hud-title,
+.bs-hud.is-expanding .hud-xy,
+.bs-hud.is-expanding .hud-wh,
+.bs-hud.is-expanding .hud-tile {
+  display: none;
+}
+ 
+.bs-hud.is-expanding .hud-frame {
+  border-color: rgb(232 226 212 / 0.6);
+  background-color: rgb(13 18 28 / 0.9);
+  transition: left 480ms var(--ease-standard), top 480ms var(--ease-standard), width 480ms var(--ease-standard), height 480ms var(--ease-standard);
+}
+ 
+.bs-reader {
+  animation: reader-in 360ms steps(1, end);
+}
+ 
+.track {
+  animation: track-in 300ms var(--ease-decelerate) both;
+  animation-delay: calc(var(--i) * 70ms + 150ms);
+}
+ 
+@keyframes reader-in {
+  0% {
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  40% {
+    opacity: 0.3;
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+ 
+@keyframes track-in {
+  from {
+    opacity: 0;
+    translate: -0.75rem 0;
+  }
+}
+ 
+@media (prefers-reduced-motion: reduce) {
+  .bs-reader,
+  .track {
+    animation: none;
+  }
+}
+
 
 @media (prefers-reduced-motion: reduce) {
   .hud-orbit:first-child,
