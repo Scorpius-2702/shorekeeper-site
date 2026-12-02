@@ -777,13 +777,6 @@ function placeHud() {
  
 function addTiles(entry) {
   const count = 10;
-  let tileImages = [];
-  if (entry.tiles && entry.tiles.length > 0) {
-    tileImages = entry.tiles;
-  } else if (entry.image !== '') {
-    tileImages = [{ image: entry.image, position: 'center' }];
-  }
-  let imageIndex = 0;
   for (let i = 0; i < count; i++) {
     const tile = document.createElement('span');
     tile.className = 'hud-tile';
@@ -806,9 +799,13 @@ function addTiles(entry) {
       tile.classList.add('is-on');
     }, delay));
  
-    if (tileImages.length > 0 && i % 4 !== 3) {
-      const tileImage = tileImages[imageIndex % tileImages.length];
-      imageIndex++;
+    let tileImage = null;
+    if (entry.tiles && entry.tiles.length > 0) {
+      tileImage = entry.tiles[i];
+    } else if (entry.image !== '' && i % 4 !== 3) {
+      tileImage = { image: entry.image, position: 'center' };
+    }
+    if (tileImage) {
       let imageDelay = delay + 180 + Math.random() * 220;
       if (reduceMotion) {
         imageDelay = 0;
