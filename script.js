@@ -677,6 +677,8 @@ function fillWorld(sector) {
 
 const tilt = {x : 0, y : 0, targetX: 0, targetY: 0};
 let driftFrame = 0;
+let driftClock = 0;
+let lastFrame = 0;
 bsSection.addEventListener('pointermove', (event) => {
   if (event.pointerType !== 'mouse') {
     return;
@@ -694,7 +696,11 @@ bsSection.addEventListener('pointerleave', () => {
 });
  
 function drift(time) {
-  const seconds = time / 1000;
+  if (lastFrame !== 0) {
+  driftClock += time - lastFrame;
+  }
+  lastFrame = time;
+  const seconds = driftClock / 1000;
   const tapes = bsWorld.querySelectorAll('.tape');
   for (let i = 0; i < tapes.length; i++) {
     const dx = Math.cos(seconds * 0.6 + i * 2.3) * 4;
@@ -722,6 +728,7 @@ function startDrift() {
 function stopDrift() {
   cancelAnimationFrame(driftFrame);
   driftFrame = 0;
+  lastFrame = 0;
   tilt.x = 0;
   tilt.y = 0;
   tilt.targetX = 0;
