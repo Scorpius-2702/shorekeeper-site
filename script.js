@@ -383,6 +383,10 @@ document.addEventListener('keydown', (event) => {
     hideTip();
   } else if (skillsScreen.classList.contains('is-open')) {
     closeSkill();
+  } else if (readerTape !== null){
+    closeReader(true);
+  } else if (hudTape !== null) {
+    hideHud();
   } else {
     closeSector();
   }
@@ -629,7 +633,9 @@ function buildTape(entry, sector, index) {
       hideHud();
     }
   });
-
+  tape.addEventListener('click', () => {
+    openReader(tape, entry, sector);
+  })
   return tape;
 }
 
@@ -847,8 +853,117 @@ function hideHud() {
   }
 }
 
+const bsReader = document.querySelector('.bs-reader');
+const readerMeta = bsReader.querySelector('.reader-meta');
+const readerTitle = bsReader.querySelector('.reader-title');
+const readerClose = bsReader.querySelector('.reader-close');
+const readerSideLabel = bsReader.querySelector('.reader-side-label');
+const readerTracks = bsReader.querySelector('.reader-tracks');
+const readerBody = bsReader.querySelector('.reader-body');
+const readerFigure = bsReader.querySelector('.reader-figure');
+const readerImage = bsReader.querySelector('.reader-image');
+const readerCount = bsReader.querySelector('.reader-count');
+const readerSection = bsReader.querySelector('.reader-section');
+const readerText = bsReader.querySelector('.reader-text');
+ 
+let readerTape = null;
+let readerEntry = null;
+ 
+function showTrack(index) {
+  const section = readerEntry.sections[index];
+  readerCount.textContent = `Track ${twoDigits(index + 1)} / ${twoDigits(readerEntry.sections.length)}`;
+  readerSection.textContent = section.title;
+  readerText.textContent = '';
+  for (const paragraph of section.text) {
+    const p = document.createElement('p');
+    p.textContent = paragraph;
+    readerText.append(p);
+  }
+  const buttons = readerTracks.querySelectorAll('.track');
+  for (let i = 0; i < buttons.length; i++) {
+    if (i === index) {
+      buttons[i].setAttribute('aria-current', 'true');
+    } else {
+      buttons[i].removeAttribute('aria-current');
+    }
+  }
+  readerBody.scrollTop = 0;
+}
+
+function openReader(tape, entry, sector) {
+  hideHud();
+  stopDrift();
+  readerTape = tape;
+  readerEntry = entry;
+  readerMeta.textContent = `Black Shores · ${sector.label} · ${entry.meta}`;
+  readerTitle.textContent = entry.name;
+  readerFigure.hidden = entry.image === '';
+  if (entry.image !== '') {
+    readerImage.src = entry.image;
+    readerImage.alt = entry.name;
+  }
+ 
+  let trackWord = 'tracks';
+  if (entry.sections.length === 1) {
+    trackWord = 'track';
+  }
+  readerSideLabel.textContent = `Side A · ${entry.sections.length} ${trackWord}`;
+  readerTracks.textContent = '';
+  for (let i = 0; i < entry.sections.length; i++) {
+    const item = document.createElement('li');
+    const button = document.createElement('button');
+    button.className = 'track';
+    button.type = 'button';
+    const num = document.createElement('span');
+    num.className = 'track-num';
+    num.textContent = twoDigits(i + 1);
+    const name = document.createElement('span');
+    name.textContent = entry.sections[i].title;
+    button.append(num, name);
+    button.addEventListener('click', () => {
+      showTrack(i);
+    });
+    item.append(button);
+    readerTracks.append(item);
+  }
+  if (entry.sections.length === 0) {
+    readerCount.textContent = '';
+    readerSection.textContent = '';
+    readerText.textContent = 'No records yet.';
+  } else {
+    showTrack(0);
+  }
+ 
+  bsWorld.inert = true;
+  bsSection.classList.add('is-reading');
+  bsReader.hidden = false;
+  bsReader.focus();
+}
+ 
+function closeReader(returnFocus) {
+  if (readerTape === null) {
+    return;
+  }
+  const tape = readerTape;
+  readerTape = null;
+  readerEntry = null;
+  bsReader.hidden = true;
+  bsSection.classList.remove('is-reading');
+  bsWorld.inert = false;
+  startDrift();
+  if (returnFocus) {
+    tape.focus();
+  }
+}
+ 
+readerClose.addEventListener('click', () => {
+  closeReader(true);
+});
+
+
 
 function openSector(index) {
+  closeReader(false);
   const sector = sectorData[index];
   currentSector = index;
   for (let i = 0; i < bars.length; i++) {
@@ -875,6 +990,7 @@ function closeSector() {
   const bar = bars[currentSector];
   bar.removeAttribute('aria-current');
   bsSection.classList.remove('is-open');
+  closeReader(false);
   hideHud();
   bsWorld.textContent = '';
   stopDrift();
