@@ -6,7 +6,7 @@
     "entries": [
       {
         "name": "Shorekeeper",
-        "meta": "[Chờ dòng thông tin]",
+        "meta": "The Second Instance",
         "featured": true,
         "look": "light",
         "image": "images/30.jpg",
@@ -15,7 +15,7 @@
           { "image": "images/54.jpg", "position": "60% 29%" },
           { "image": "images/14.jpg", "position": "65% 49%" },
           null,
-          { "image": "images/Shorekeeper 10.jpg", "position": "45% 28%" },
+          { "image": "images/Shorekeeper-10.jpg", "position": "45% 28%" },
           { "image": "images/shorekeeper.jpg", "position": "center" },
           null,
           null,
@@ -34,7 +34,7 @@
       },
       {
         "name": "Rover",
-        "meta": "[Chờ dòng thông tin]",
+        "meta": "The First Instance",
         "featured": true,
         "look": "dark",
         "image": "",
@@ -249,6 +249,99 @@
     "code": "TL",
     "label": "Timeline",
     "art": "images/gallery-3.jpg",
-    "entries": []
+    "layout": "timeline",
+    "entries": [
+      {
+        "name": "[Sự kiện 01]",
+        "meta": "[Chờ mốc thời gian]",
+        "image": "",
+        "tiles": [],
+        "sections": [
+          {
+            "title": "[Chờ tên mục]",
+            "image": "",
+            "text": [
+              "[Chờ nội dung từ wiki]"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "[Sự kiện 02]",
+        "meta": "[Chờ mốc thời gian]",
+        "image": "",
+        "tiles": [],
+        "sections": [
+          {
+            "title": "[Chờ tên mục]",
+            "image": "",
+            "text": [
+              "[Chờ nội dung từ wiki]"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "[Sự kiện 03]",
+        "meta": "[Chờ mốc thời gian]",
+        "image": "",
+        "tiles": [],
+        "sections": [
+          {
+            "title": "[Chờ tên mục]",
+            "image": "",
+            "text": [
+              "[Chờ nội dung từ wiki]"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "[Sự kiện 04]",
+        "meta": "[Chờ mốc thời gian]",
+        "image": "",
+        "tiles": [],
+        "sections": [
+          {
+            "title": "[Chờ tên mục]",
+            "image": "",
+            "text": [
+              "[Chờ nội dung từ wiki]"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "[Sự kiện 05]",
+        "meta": "[Chờ mốc thời gian]",
+        "image": "",
+        "tiles": [],
+        "sections": [
+          {
+            "title": "[Chờ tên mục]",
+            "image": "",
+            "text": [
+              "[Chờ nội dung từ wiki]"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "[Sự kiện 06]",
+        "meta": "[Chờ mốc thời gian]",
+        "image": "",
+        "tiles": [],
+        "sections": [
+          {
+            "title": "[Chờ tên mục]",
+            "image": "",
+            "text": [
+              "[Chờ nội dung từ wiki]"
+            ]
+          }
+        ]
+      }
+    ]
+
   }
 ]

@@ -562,7 +562,33 @@ function placeTape(tape, slot) {
   tape.style.setProperty('--rz', slot.rz);
 }
 
- 
+function addHudEvents(target, entry, sector) {
+  target.addEventListener('pointerenter', (event) => {
+    if (event.pointerType === 'mouse' && !bsHud.classList.contains('is-expanding')) {
+      showHud(target, entry, sector);
+    }
+  });
+  target.addEventListener('pointerleave', () => {
+    if (hudTape === target && readerTape === null) {
+      hideHud();
+    }
+  });
+  target.addEventListener('focus', () => {
+    if (target.matches(':focus-visible')) {
+      showHud(target, entry, sector);
+    }
+  });
+  target.addEventListener('blur', () => {
+    if (hudTape === target && readerTape === null) {
+      hideHud();
+    }
+  });
+  target.addEventListener('click', () => {
+    openReader(target, entry, sector);
+  });
+}
+
+
 function buildTape(entry, sector, index) {
   const tape = document.createElement('button');
   tape.className = 'tape';
@@ -613,31 +639,47 @@ function buildTape(entry, sector, index) {
     tape.append(face);
   }
   
-  tape.addEventListener('pointerenter', (event) => {
-    if (event.pointerType === 'mouse') {
-      showHud(tape, entry, sector);
-    }
-  });
-  tape.addEventListener('pointerleave', () => {
-    if (hudTape === tape && readerTape === null) {
-      hideHud();
-    }
-  });
-  tape.addEventListener('focus', () => {
-    if (tape.matches(':focus-visible')) {
-      showHud(tape, entry, sector);
-    }
-  });
-  tape.addEventListener('blur', () => {
-    if (hudTape === tape && readerTape === null) {
-      hideHud();
-    }
-  });
-  tape.addEventListener('click', () => {
-    openReader(tape, entry, sector);
-  })
+  addHudEvents(tape, entry, sector);
   return tape;
 }
+
+function buildEvent(entry, sector, index) {
+  const item = document.createElement('li');
+  item.className = 'tl-event';
+  const button = document.createElement('button');
+  button.className = 'tl-button';
+  button.type = 'button';
+  const dot = document.createElement('span');
+  dot.className = 'tl-dot';
+  const date = document.createElement('span');
+  date.className = 'tl-date';
+  date.textContent = `${twoDigits(index + 1)} · ${entry.meta}`;
+  const name = document.createElement('span');
+  name.className = 'tl-name';
+  name.textContent = entry.name;
+  button.append(dot, date, name);
+  addHudEvents(button, entry, sector);
+  item.append(button);
+  return item;
+}
+ 
+function fillTimeline(sector) {
+  const timeline = document.createElement('div');
+  timeline.className = 'tl';
+  const list = document.createElement('ol');
+  list.className = 'tl-list';
+  for (let i = 0; i < sector.entries.length; i++) {
+    list.append(buildEvent(sector.entries[i], sector, i));
+  }
+  timeline.append(list);
+  timeline.addEventListener('scroll', () => {
+    if (hudTape !== null) {
+      placeHud();
+    }
+  });
+  bsWorld.append(timeline);
+}
+
 
 function fillWorld(sector) {
   bsWorld.textContent = '';
@@ -646,8 +688,12 @@ function fillWorld(sector) {
     empty.className = 'bs-empty';
     empty.textContent = 'No records yet.';
     bsWorld.append(empty);
+    return;
   }
- 
+  if (sector.layout === 'timeline') {
+    fillTimeline(sector);
+    return;
+  }
   let frontCount = 0;
   for (const entry of sector.entries) {
     if (entry.featured === true) {
@@ -777,7 +823,11 @@ function scramble(element, text) {
 }
 
 function placeHud() {
-  const box = hudTape.querySelector('.tape-front').getBoundingClientRect();
+  let target = hudTape.querySelector('.tape-front');
+  if (target === null) {
+    target = hudTape;
+  }
+  const box = target.getBoundingClientRect();
   const stageBox = bsStage.getBoundingClientRect();
   hudFrame.style.left = `${box.left - stageBox.left - 40}px`;
   hudFrame.style.top = `${box.top - stageBox.top - 28}px`;
@@ -838,6 +888,7 @@ function addTiles(entry) {
 function showHud(tape, entry, sector) {
   hideHud();
   hudTape = tape;
+  bsHud.classList.toggle('is-mini', tape.classList.contains('tl-button'));
   hudMeta.textContent = `Black Shores · ${sector.label} · ${entry.meta}`;
   scramble(hudName, entry.name);
   bsHud.hidden = false;
@@ -987,7 +1038,6 @@ function closeReader(returnFocus) {
   bsReader.hidden = true;
   bsSection.classList.remove('is-reading');
   bsWorld.inert = false;
-  startDrift();
   if (returnFocus && bsHud.classList.contains('is-expanding')) {
     placeHud();
     readerTimer = setTimeout(() => {
@@ -1026,7 +1076,7 @@ function openSector(index) {
   startDrift();
   bsSection.classList.add('is-open');
   bsSection.scrollIntoView();
-  const firstTape = bsStage.querySelector('.tape');
+  const firstTape = bsStage.querySelector('.tape .tl-button');
   if (firstTape !== null) {
     firstTape.focus({ preventScroll: true });
   }
