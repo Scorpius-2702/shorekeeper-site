@@ -643,6 +643,8 @@ function buildTape(entry, sector, index) {
   return tape;
 }
 
+let dimTimer = 0;
+
 function buildEvent(entry, sector, index) {
   const item = document.createElement('li');
   item.className = 'tl-event';
@@ -657,8 +659,22 @@ function buildEvent(entry, sector, index) {
   const name = document.createElement('span');
   name.className = 'tl-name';
   name.textContent = entry.name;
-  button.append(dot, date, name);
-  addHudEvents(button, entry, sector);
+  const corners = document.createElement('span');
+  corners.className = 'tl-corners';
+  button.append(dot, date, name, corners);
+  button.addEventListener('click', () => {
+    openReader(button, entry, sector);
+  });
+  button.addEventListener('pointerenter', () => {
+    clearTimeout(dimTimer);
+    button.closest('.tl-list').classList.add('is-dimmed');
+  });
+  button.addEventListener('pointerleave', () => {
+    dimTimer = setTimeout(() => {
+      button.closest('.tl-list').classList.remove('is-dimmed');
+    }, 250);
+  });
+
   item.append(button);
   return item;
 }
@@ -888,7 +904,6 @@ function addTiles(entry) {
 function showHud(tape, entry, sector) {
   hideHud();
   hudTape = tape;
-  bsHud.classList.toggle('is-mini', tape.classList.contains('tl-button'));
   hudMeta.textContent = `Black Shores · ${sector.label} · ${entry.meta}`;
   scramble(hudName, entry.name);
   bsHud.hidden = false;
@@ -970,6 +985,14 @@ function showReader() {
   bsReader.focus();
 }
 
+function sweepFrom(button) {
+  const dot = button.querySelector('.tl-dot').getBoundingClientRect();
+  const stageBox = bsStage.getBoundingClientRect();
+  bsStage.style.setProperty('--sweep-x', `${dot.left + dot.width / 2 - stageBox.left}px`);
+  bsStage.style.setProperty('--sweep-y', `${dot.top + dot.height / 2 - stageBox.top}px`);
+  bsStage.classList.add('is-sweeping');
+}
+
 
 function openReader(tape, entry, sector) {
   clearTimeout(readerTimer);
@@ -1021,6 +1044,9 @@ function openReader(tape, entry, sector) {
   if (reduceMotion || narrowScreen.matches) {
     hideHud();
     showReader();
+  } else if (tape.classList.contains('tl-button')) {
+    sweepFrom(tape);
+    readerTimer = setTimeout(showReader, 250);
   } else {
     expandHud(tape, entry, sector);
     readerTimer = setTimeout(showReader, 400);
@@ -1038,7 +1064,14 @@ function closeReader(returnFocus) {
   bsReader.hidden = true;
   bsSection.classList.remove('is-reading');
   bsWorld.inert = false;
-  if (returnFocus && bsHud.classList.contains('is-expanding')) {
+  const sweeping = bsStage.classList.contains('is-sweeping');
+  bsStage.classList.remove('is-sweeping');
+  if (returnFocus && sweeping) {
+    readerTimer = setTimeout(() => {
+      startDrift();
+      tape.focus();
+    }, 250);
+  } else if (returnFocus && bsHud.classList.contains('is-expanding')) {
     placeHud();
     readerTimer = setTimeout(() => {
       hideHud();
@@ -1076,7 +1109,7 @@ function openSector(index) {
   startDrift();
   bsSection.classList.add('is-open');
   bsSection.scrollIntoView();
-  const firstTape = bsStage.querySelector('.tape .tl-button');
+  const firstTape = bsStage.querySelector('.tape, .tl-button');
   if (firstTape !== null) {
     firstTape.focus({ preventScroll: true });
   }

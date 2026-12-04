@@ -2195,7 +2195,7 @@ figcaption {
   right: 100%;
   width: 1.6rem;
   height: 1px;
-  background-color: var(--color-accent-line);
+  background-image: repeating-linear-gradient(to right, rgb(212 176 106 / 0.45) 0 2px, transparent 2px 5px);
 }
  
 .tl-event:nth-child(even) .tl-button::before {
@@ -2229,6 +2229,7 @@ figcaption {
   font-size: 0.75rem;
   letter-spacing: 0.08em;
   color: var(--color-muted);
+  transition: translate var(--duration-2) var(--ease-standard);
 }
  
 .tl-name {
@@ -2239,7 +2240,7 @@ figcaption {
   line-height: 1.1;
   letter-spacing: 0.03em;
   text-transform: uppercase;
-  transition: color var(--duration-2) var(--ease-standard);
+  transition: color var(--duration-2) var(--ease-standard) translate var(--duration-2) var(--ease-standard);;
 }
  
 .tl-button:hover .tl-name,
@@ -2256,14 +2257,142 @@ figcaption {
 .tl-button:focus-visible {
   outline: none;
 }
- 
-.bs-hud.is-mini .hud-title {
-  display: none;
+
+.tl-button {
+  transition: opacity var(--duration-2) var(--ease-standard);
 }
  
-.bs-hud.is-mini .hud-tile {
-  scale: 0.55;
+.tl-button::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 100%;
+  width: 1.6rem;
+  height: 1px;
+  background-color: var(--color-accent);
+  transform-origin: left center;
+  scale: 0 1;
+  transition: scale var(--duration-2) var(--ease-standard);
 }
+ 
+.tl-event:nth-child(even) .tl-button::after {
+  right: auto;
+  left: 100%;
+  transform-origin: right center;
+}
+ 
+.tl-button:is(:hover, :focus-visible)::after {
+  scale: 1 1;
+}
+ 
+.tl-button:is(:hover, :focus-visible) :is(.tl-date, .tl-name) {
+  translate: 6px 0;
+}
+ 
+.tl-event:nth-child(even) .tl-button:is(:hover, :focus-visible) :is(.tl-date, .tl-name) {
+  translate: -6px 0;
+}
+ 
+.tl-corners {
+  --c: var(--color-accent);
+  position: absolute;
+  inset: -0.35rem -0.6rem;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--c), var(--c)) top left / 8px 1px no-repeat,
+    linear-gradient(var(--c), var(--c)) top left / 1px 8px no-repeat,
+    linear-gradient(var(--c), var(--c)) top right / 8px 1px no-repeat,
+    linear-gradient(var(--c), var(--c)) top right / 1px 8px no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom left / 8px 1px no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom left / 1px 8px no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom right / 8px 1px no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom right / 1px 8px no-repeat;
+  opacity: 0;
+  scale: 1.12;
+  transition: opacity var(--duration-1) var(--ease-standard), scale var(--duration-2) var(--ease-decelerate);
+}
+ 
+.tl-button:is(:hover, :focus-visible) .tl-corners {
+  opacity: 1;
+  scale: 1;
+}
+ 
+.tl-dot::after {
+  content: "";
+  position: absolute;
+  inset: -0.45rem;
+  border: 1px solid var(--color-accent);
+  opacity: 0;
+}
+ 
+.tl-button:is(:hover, :focus-visible) .tl-dot::after {
+  animation: tl-ping 700ms var(--ease-decelerate);
+}
+ 
+@keyframes tl-ping {
+  from {
+    opacity: 0.9;
+    scale: 0.6;
+  }
+  to {
+    opacity: 0;
+    scale: 1.5;
+  }
+}
+ 
+.tl-list:is(.is-dimmed, :has(.tl-button:focus-visible)) .tl-button:not(:hover, :focus-visible) {
+  opacity: 0.45;
+}
+ 
+@media (prefers-reduced-motion: reduce) {
+  .tl-button:is(:hover, :focus-visible) .tl-dot::after {
+    animation: none;
+  }
+}
+ 
+@media (max-width: 1000px) {
+  .tl-event:nth-child(even) .tl-button::after {
+    left: auto;
+    right: 100%;
+    transform-origin: left center;
+  }
+ 
+  .tl-event:nth-child(even) .tl-button:is(:hover, :focus-visible) :is(.tl-date, .tl-name) {
+    translate: 6px 0;
+  }
+}
+
+.bs-sweep {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--sweep-y, 50%);
+  height: 1px;
+  background-color: var(--color-accent);
+  box-shadow: 0 0 8px rgb(212 176 106 / 0.6);
+  transform-origin: var(--sweep-x, 50%) center;
+  scale: 0 1;
+  pointer-events: none;
+  transition: scale var(--duration-3) var(--ease-standard);
+}
+ 
+.bs-stage.is-sweeping .bs-sweep {
+  scale: 1 1;
+}
+ 
+.bs-stage.is-sweeping .bs-reader {
+  animation: reader-unfold 320ms var(--ease-standard);
+}
+ 
+@keyframes reader-unfold {
+  from {
+    clip-path: inset(var(--sweep-y) 0 calc(100% - var(--sweep-y)) 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
  
 @media (max-width: 1000px) {
   .tl {
