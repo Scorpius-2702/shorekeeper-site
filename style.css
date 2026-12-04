@@ -1120,7 +1120,11 @@ figcaption {
               filter var(--duration-3) var(--ease-standard),
               opacity var(--duration-3) var(--ease-standard);
 }
- 
+
+.bar:nth-child(2) .bar-art {
+  object-position: 80% 20%;
+}
+
 .bar-in {
   position: absolute;
   inset: 0;
@@ -2240,7 +2244,7 @@ figcaption {
   line-height: 1.1;
   letter-spacing: 0.03em;
   text-transform: uppercase;
-  transition: color var(--duration-2) var(--ease-standard) translate var(--duration-2) var(--ease-standard);;
+  transition: color var(--duration-2) var(--ease-standard) translate var(--duration-2) var(--ease-standard);
 }
  
 .tl-button:hover .tl-name,
