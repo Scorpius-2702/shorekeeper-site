@@ -178,7 +178,6 @@ h2{
   text-transform: uppercase;
   letter-spacing: 0.3em;
   color: var(--color-accent);
-  animation: loang var(--duration-5) var(--ease-decelerate) both;
 }
 
 
@@ -255,12 +254,8 @@ figcaption {
     height: 100%;
     object-fit: cover;
     z-index: -2;
-    animation: art-in var(--duration-6) var(--ease-decelerate) both;
 }
 
-.home-caption h1 {
-    animation: loang-wide var(--duration-5) var(--ease-decelerate) var(--delay-step) both;
-}
 
 .home-line {
     display: block;
@@ -268,8 +263,12 @@ figcaption {
     height: 1px;
     margin-top: var(--space-6);
     background-color: var(--color-accent);
-    animation: loang var(--duration-5) var(--ease-decelerate) calc(2 * var(--delay-step)) both;
+}
 
+.home-art,
+.home-caption > *, 
+.scroll-cue {
+  visibility: hidden;
 }
 
 .scroll-cue {
@@ -282,7 +281,6 @@ figcaption {
     text-transform: uppercase;
     text-align: center;
     color: var(--color-muted);
-    animation: loang var(--duration-5) var(--ease-decelerate) calc(4 * var(--delay-step)) both;
 
 }
 
@@ -306,34 +304,7 @@ figcaption {
     background-color: var(--color-accent);
     animation: cue-drop var(--duration-7) var(--ease-standard) infinite;
 }
-.home-caption .tagline {
-    animation: loang var(--duration-5) var(--ease-decelerate) both;
-}
 
-
-@keyframes loang {
-  from {
-    opacity: 0;
-    filter: blur(12px);
-    transform: translateX(24px);
-  }
-}
-
-@keyframes loang-wide {
-  from {
-    opacity: 0;
-    filter: blur(12px);
-    transform: translateX(-24px);
-    letter-spacing: 0.3rem;
-  }
-}
-
-@keyframes art-in {
-    from {
-      opacity: 0;
-      transform: scale(1.08);
-    } 
-}
 
 @keyframes cue-drop {
     0% {
@@ -358,25 +329,12 @@ figcaption {
     --delay-step: 0ms;
   }
  
-  .tagline,
-  .home-caption h1,
-  .home-line,
-  .scroll-cue,
-  .home-art {
-    animation-name: fade-in;
-  }
  
   .scroll-line::after {
     animation: none;
   }
 }
  
-@keyframes fade-in {
-  from {
-    opacity: 0;
-  }
-}
-
 
 .home-shade{
     position: absolute;
@@ -2244,7 +2202,7 @@ figcaption {
   line-height: 1.1;
   letter-spacing: 0.03em;
   text-transform: uppercase;
-  transition: color var(--duration-2) var(--ease-standard) translate var(--duration-2) var(--ease-standard);
+  transition: color var(--duration-2) var(--ease-standard), translate var(--duration-2) var(--ease-standard);
 }
  
 .tl-button:hover .tl-name,

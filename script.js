@@ -1132,3 +1132,28 @@ function closeSector() {
 }
  
 document.querySelector('.bs-close').addEventListener('click', closeSector);
+
+const homeArt = document.querySelector('.home-art');
+const homeIntro = gsap.timeline({
+  paused: true,
+  defaults: {duration: 0.7, ease: 'power2.out'}
+});
+
+if (reduceMotion) {
+  homeIntro.from('.home-art, .home-caption >*, .scroll-cue', { autoAlpha: 0, duration: 0.15}) ;
+} else {
+  homeIntro
+    .from(homeArt, {autoAlpha: 0, scale: 1.08, duration: 1.6})
+    .from('.home-caption .tagline', { autoAlpha: 0, x: 24, filter: 'blur(12px)' }, 0)
+    .from('.home-caption h1', { autoAlpha: 0, x: -24, filter: 'blur(12px)', letterSpacing: '0.3rem' }, '<0.08')
+    .from('.home-line', { autoAlpha: 0, x: 24, filter: 'blur(12px)' }, '<0.08')
+    .from('.scroll-cue', { autoAlpha: 0, x: 24, filter: 'blur(12px)' }, '<0.16');
+}
+ 
+homeArt.decode().finally(() => {
+  homeIntro.play();
+});
+setTimeout(() => {
+  homeIntro.play();
+}, 1500);
+
