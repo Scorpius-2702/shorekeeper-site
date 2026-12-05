@@ -920,6 +920,71 @@ figcaption {
   margin: 0;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .term-tip.is-visible {
+    transition-delay: 0.2s;
+  }
+}
+
+.flutter {
+  position: fixed;
+  inset: 0;
+  z-index: 21;
+  pointer-events: none;
+}
+
+.butterfly,
+.flutter-glow,
+.flutter-mote {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.butterfly {
+  color: #9ad9ff;
+}
+
+.butterfly.is-pale {
+  color: #c7ecff;
+}
+
+.bf-bob {
+  display: block;
+}
+
+.butterfly svg {
+  display: block;
+  overflow: visible;
+  filter: drop-shadow(0 0 4px rgb(130 205 255 / 0.75));
+}
+
+.bf-up {
+  fill: currentColor;
+}
+
+.bf-low {
+  fill: currentColor;
+  fill-opacity: 0.6;
+}
+
+.bf-body {
+  fill: #eaf7ff;
+}
+
+.flutter-glow {
+  border-radius: 50%;
+  background-image: radial-gradient(closest-side, rgb(150 215 255 / 0.42), rgb(150 215 255 / 0.14) 55%, transparent);
+}
+
+.flutter-mote {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background-color: #dff4ff;
+  box-shadow: 0 0 4px 1px rgb(140 210 255 / 0.8);
+}
+
 .skill-close {
   position: absolute;
   top: var(--space-5);

@@ -9,6 +9,7 @@
     <link href = "https://fonts.googleapis.com/css2?family=Barlow:wght@400;700&family=Barlow+Condensed:wght@700&display=swap" rel="stylesheet">
     <link rel = "stylesheet" href = "style.css">
     <script src = "https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js" defer></script>
+    <script src = "https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/MotionPathPlugin.min.js" defer></script>
     <script src = "script.js" defer></script>
 </head>
 <body>
@@ -215,6 +216,25 @@
         <p class="term-tip-title"></p>
         <p class="term-tip-text"></p>
     </div>
+    <div class="flutter" aria-hidden="true"></div>
+    <template id="butterfly-template">
+        <span class="butterfly">
+            <span class="bf-bob">
+                <svg viewBox="-12 -11 24 22" width="20" height="18">
+                    <g class="bf-wing bf-left">
+                        <path class="bf-up" d="M0 0C-2-8-10-11-11-5C-11.5-1-6 0.5 0 0Z"/>
+                        <path class="bf-low" d="M0 0C-4 1.5-9 4.5-7.5 8C-6 10.5-1.5 6 0 0Z"/>
+                    </g>
+                    <g class="bf-wing bf-right">
+                        <path class="bf-up" d="M0 0C2-8 10-11 11-5C11.5-1 6 0.5 0 0Z"/>
+                        <path class="bf-low" d="M0 0C4 1.5 9 4.5 7.5 8C6 10.5 1.5 6 0 0Z"/>
+                    </g>
+                    <ellipse class="bf-body" cx="0" cy="1" rx="0.9" ry="4.5"/>
+                </svg>
+            </span>
+        </span>
+    </template>
+
 
 </body>
 </html>
