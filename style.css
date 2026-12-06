@@ -692,10 +692,51 @@ figcaption {
 
 
 .skills.is-open .skill-details {
+  position: relative;
   display: block;
   grid-column: 1 / -1;
   max-width: 55ch;
 }
+
+.read-rail {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -1.5rem;
+  width: 1px;
+  background-color: rgb(212 176 106 / 0.18);
+}
+ 
+.read-line {
+  position: absolute;
+  inset: 0;
+  background-color: var(--color-accent);
+  box-shadow: 0 0 6px rgb(212 176 106 / 0.6);
+  transform-origin: top;
+}
+ 
+.read-tip {
+  position: absolute;
+  top: -4px;
+  left: -3.5px;
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--color-accent);
+  background-color: var(--color-bg);
+  box-shadow: 0 0 6px rgb(212 176 106 / 0.6);
+  rotate: 45deg;
+}
+ 
+.skill-details:has(.detail-what[hidden]):has(.detail-related[hidden]) .read-rail {
+  display: none;
+}
+ 
+@media (max-width: 1000px) {
+  .read-rail {
+    left: -0.75rem;
+  }
+}
+
 
 .skills.is-open .skill-backdrop,
 .skills.is-open .skill-video,

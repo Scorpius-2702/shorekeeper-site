@@ -10,6 +10,7 @@
     <link rel = "stylesheet" href = "style.css">
     <script src = "https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js" defer></script>
     <script src = "https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/MotionPathPlugin.min.js" defer></script>
+    <script src = "https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrollTrigger.min.js" defer></script>
     <script src = "script.js" defer></script>
 </head>
 <body>
@@ -101,6 +102,10 @@
         <ul class="skill-cards"></ul>
 
         <div class="skill-details">
+            <div class="read-rail" aria-hidden="true">
+                <span class="read-line"></span>
+                <span class="read-tip"></span>
+            </div>
             <div class="detail-what">
                 <h4>Mechanics</h4>
                 <div class="skill-what"></div>

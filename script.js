@@ -78,7 +78,48 @@ function buildCard(skill, index) {
   });
   return card;
 }
+
+let readingTriggers = [];
  
+function clearReading() {
+  for (const trigger of readingTriggers) {
+    trigger.kill();
+  }
+  readingTriggers = [];
+}
+ 
+function setupReading() {
+  clearReading();
+  const details = document.querySelector('.skill-details');
+ 
+  if (reduceMotion === false) {
+    const blocks = gsap.utils.toArray('.detail-what > h4, .skill-what > *, .detail-related');
+    readingTriggers = ScrollTrigger.batch(blocks, {
+      start: 'top 88%',
+      once: true,
+      onEnter: (entered) => {
+        gsap.to(entered, { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: 0.6, ease: 'power2.out', stagger: 0.08, overwrite: true });
+      }
+    });
+    gsap.set(blocks, { autoAlpha: 0, y: 24, filter: 'blur(6px)', overwrite: true });
+  }
+ 
+  const reading = gsap.timeline({
+    scrollTrigger: {
+      trigger: details,
+      start: 'top 75%',
+      end: 'bottom 75%',
+      scrub: reduceMotion ? true : 0.4,
+      invalidateOnRefresh: true
+    }
+  });
+  reading
+    .fromTo('.read-line', { scaleY: 0 }, { scaleY: 1, ease: 'none' }, 0)
+    .fromTo('.read-tip', { y: 0 }, { y: () => details.offsetHeight, ease: 'none' }, 0);
+  readingTriggers.push(reading.scrollTrigger);
+}
+
+
 function showSkill(skill) {
   hideTip();
   document.querySelector('.skill-type').textContent = skill.type;
@@ -118,6 +159,7 @@ function openSkill(index) {
   if (wasOpen === false) {
     skillsScreen.scrollIntoView();
   }
+  setupReading();
 }
 
 
@@ -134,6 +176,7 @@ function closeSkill() {
   skillVideo.pause();
   skillsScreen.scrollIntoView();
   button.focus();
+  clearReading();
 }
 
  
@@ -1233,4 +1276,4 @@ setTimeout(() => {
   homeIntro.play();
 }, 1500);
 
-sap.registerPlugin(MotionPathPlugin);
+sap.registerPlugin(MotionPathPlugin, ScrollTrigger);
