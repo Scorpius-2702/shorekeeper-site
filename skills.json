@@ -68,7 +68,24 @@
     "image": "images/icon-resonance-liberation.svg",
     "short": "Creates a Stellarealm that constantly healing the team.",
     "what": [
-      
+      {
+        "title": "Outer Stellarealm",
+        "body" : [
+          "Generate the *Outer Stellarealm* to continuously heal teammates inside its effective range. This effect triggered every 3 seconds."
+        ]
+      },
+      {
+        "title": "Inner Stellarealm",
+        "body": [
+          "When a party member uses Intro Skill within the *Outer Stellarealm*, it evolves into the *Inner Stellarealm*. Within the effective range of the *Inner Stellarealm*, for every 0.2% of Shorekeeper's {Energy Regen}, all party members gain a 0.01% increase of {Crit. Rate}, up to 12.5%. *Inner Stellarealm* has all the effects of the *Outer Stellarealm*."
+        ]
+      },
+      {
+        "title": "Supernal Stellarealm",
+        "body": [
+          "When a party member uses *Intro Skill* within the *Inner Stellarealm*, it evolves into the *Supernal Stellarealm*. Within the effective range of the *Supernal Stellarealm*, for every 0.1% of Shorekeeper's {Energy Regen}, all party members gain a 0.01% of {Crit. DMG}, up to 25%. *Supernal Stellarealm* has all the effects of the *Inner Stellarealm*."
+        ]
+      }
     ],
     "related": [],
     "moves": [

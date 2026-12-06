@@ -104,6 +104,10 @@ h1 {
   line-height: 0.9;
 }
 
+.hl-blue {
+  color: #2f9add;
+  font-weight: inherit;
+}
 
 h3{
   font-size: var(--text-md);

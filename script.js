@@ -418,8 +418,7 @@ let flutterTimeline = null;
  
 
 function buildRichText(element, text) {
-  const pieces = text.split(/(\*[^*]+\*|\[[^\]]+\])/);
-  for (const piece of pieces) {
+  const pieces = text.split(/(\*[^*]+\*|\[[^\]]+\]|\{[^}]+\})/);  for (const piece of pieces) {
     if (piece.startsWith('*')) {
       const mark = document.createElement('b');
       mark.className = 'hl';
@@ -427,6 +426,11 @@ function buildRichText(element, text) {
       element.append(mark);
     } else if (piece.startsWith('[')) {
       element.append(buildTerm(piece.slice(1, -1)));
+    } else if (piece.startsWith('{')) {
+  const mark = document.createElement('b');
+  mark.className = 'hl-blue';
+  mark.textContent = piece.slice(1, -1);
+  element.append(mark);
     } else {
       element.append(piece);
     }
