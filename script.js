@@ -119,6 +119,68 @@ function setupReading() {
   readingTriggers.push(reading.scrollTrigger);
 }
 
+let heroSplits = [];
+let heroTimeline = null;
+ 
+function clearHero() {
+  if (heroTimeline !== null) {
+    heroTimeline.kill();
+    heroTimeline = null;
+  }
+  for (const split of heroSplits) {
+    split.revert();
+  }
+  heroSplits = [];
+}
+ 
+function splitHero() {
+  heroSplits = [
+    SplitText.create('.skill-type', { type: 'words, chars', mask: 'words' }),
+    SplitText.create('.skill-name', { type: 'words, chars', mask: 'words' }),
+    SplitText.create('.skill-short', { type: 'words', mask: 'words' })
+  ];
+}
+ 
+function revealHero() {
+  clearHero();
+  if (reduceMotion || window.SplitText === undefined) {
+    return;
+  }
+  splitHero();
+  heroTimeline = gsap.timeline({
+    defaults: { yPercent: 110, ease: 'power4.out' },
+    onComplete: clearHero
+  });
+  heroTimeline
+    .from(heroSplits[0].chars, { duration: 0.5, stagger: 0.012 })
+    .from(heroSplits[1].chars, { duration: 0.65, stagger: 0.025 }, 0.06);
+  if (heroSplits[2].words.length > 0) {
+    heroTimeline.from(heroSplits[2].words, { duration: 0.6, stagger: 0.018 }, 0.22);
+  }
+}
+ 
+function leaveHero(done) {
+  clearHero();
+  if (reduceMotion || window.SplitText === undefined) {
+    done();
+    return;
+  }
+  splitHero();
+  heroTimeline = gsap.timeline({
+    defaults: { yPercent: -110, duration: 0.28, ease: 'circ.in' },
+    onComplete: () => {
+      clearHero();
+      done();
+    }
+  });
+  heroTimeline
+    .to(heroSplits[0].chars, { stagger: 0.01 }, 0)
+    .to(heroSplits[1].chars, { stagger: 0.01 }, 0);
+  if (heroSplits[2].words.length > 0) {
+    heroTimeline.to(heroSplits[2].words, { stagger: 0.01 }, 0);
+  }
+}
+
 
 function showSkill(skill) {
   hideTip();
@@ -155,11 +217,20 @@ function openSkill(index) {
     }
   }
   skillsScreen.classList.add('is-open');
-  showSkill(skillData[index]);
   if (wasOpen === false) {
+    showSkill(skillData[index]);
     skillsScreen.scrollIntoView();
+    setupReading();
+    revealHero();
+    return;
   }
   setupReading();
+  leaveHero(() => {
+    showSkill(skillData[index]);
+    setupReading();
+    revealHero();
+  });
+
 }
 
 
@@ -177,6 +248,7 @@ function closeSkill() {
   skillsScreen.scrollIntoView();
   button.focus();
   clearReading();
+  clearHero();
 }
 
  
@@ -212,6 +284,7 @@ function buildMoves(skill) {
   }
 }
 function showMove(skill, moveIndex) {
+  clearHero();
   const move = skill.moves[moveIndex];
   const short = document.querySelector('.skill-short');
   if (move.short !== '') {
@@ -1276,4 +1349,4 @@ setTimeout(() => {
   homeIntro.play();
 }, 1500);
 
-sap.registerPlugin(MotionPathPlugin, ScrollTrigger);
+gsap.registerPlugin(MotionPathPlugin, ScrollTrigger, SplitText);
