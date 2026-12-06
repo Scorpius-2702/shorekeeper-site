@@ -696,6 +696,10 @@ figcaption {
   display: block;
   grid-column: 1 / -1;
   max-width: 55ch;
+  background-color: var(--color-bg);
+  box-shadow: 0 0 0 100vmax var(--color-bg);
+  clip-path: inset(0 -100vmax);
+
 }
 
 .read-rail {

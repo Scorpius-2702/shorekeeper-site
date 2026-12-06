@@ -42,6 +42,28 @@ function updateCurrentLink() {
  
 updateCurrentLink();
 window.addEventListener('scroll', updateCurrentLink);
+
+let smoother = null;
+const headerSpace = getComputedStyle(document.documentElement).scrollPaddingTop;
+ 
+function scrollToScreen(screen) {
+  if (smoother === null) {
+    screen.scrollIntoView();
+    return;
+  }
+  smoother.scrollTo(screen, false, 'top ' + headerSpace);
+}
+ 
+for (const link of document.querySelectorAll('a[href^="#"]')) {
+  link.addEventListener('click', (event) => {
+    if (smoother === null) {
+      return;
+    }
+    event.preventDefault();
+    smoother.scrollTo(link.getAttribute('href'), true, 'top ' + headerSpace);
+  });
+}
+
  
  
 const skillsScreen = document.querySelector('#skills');
@@ -181,6 +203,33 @@ function leaveHero(done) {
   }
 }
 
+let depthTween = null;
+ 
+function clearDepth() {
+  if (depthTween !== null) {
+    depthTween.revert();
+    depthTween = null;
+  }
+}
+ 
+function setupDepth() {
+  clearDepth();
+  if (reduceMotion) {
+    return;
+  }
+  depthTween = gsap.to('.skill-video, .skill-shade, .skill-close, .skill-hero, .skill-cards', {
+    y: () => window.innerHeight * 0.15,
+    ease: 'none',
+    scrollTrigger: {
+      trigger: skillsScreen,
+      start: 'top ' + headerSpace,
+      end: '+=100%',
+      scrub: true,
+      invalidateOnRefresh: true
+    }
+  });
+}
+
 
 function showSkill(skill) {
   hideTip();
@@ -219,12 +268,12 @@ function openSkill(index) {
   skillsScreen.classList.add('is-open');
   if (wasOpen === false) {
     showSkill(skillData[index]);
-    skillsScreen.scrollIntoView();
+    scrollToScreen(skillsScreen);
     setupReading();
+    setupDepth();
     revealHero();
     return;
   }
-  setupReading();
   leaveHero(() => {
     showSkill(skillData[index]);
     setupReading();
@@ -245,7 +294,8 @@ function closeSkill() {
   button.removeAttribute('aria-current');
   skillsScreen.classList.remove('is-open');
   skillVideo.pause();
-  skillsScreen.scrollIntoView();
+  clearDepth();
+  scrollToScreen(skillsScreen);
   button.focus();
   clearReading();
   clearHero();
@@ -1300,7 +1350,7 @@ function openSector(index) {
   fillWorld(sector);
   startDrift();
   bsSection.classList.add('is-open');
-  bsSection.scrollIntoView();
+  scrollToScreen(bsSection);
   const firstTape = bsStage.querySelector('.tape, .tl-button');
   if (firstTape !== null) {
     firstTape.focus({ preventScroll: true });
@@ -1319,7 +1369,7 @@ function closeSector() {
   bsWorld.textContent = '';
   stopDrift();
   currentSector = -1;
-  bsSection.scrollIntoView();
+  scrollToScreen(bsSection);
   bar.focus();
 }
  
@@ -1349,4 +1399,11 @@ setTimeout(() => {
   homeIntro.play();
 }, 1500);
 
-gsap.registerPlugin(MotionPathPlugin, ScrollTrigger, SplitText);
+gsap.registerPlugin(MotionPathPlugin, ScrollTrigger, SplitText, ScrollSmoother);
+ 
+if (reduceMotion === false) {
+  smoother = ScrollSmoother.create({
+    smooth: 1,
+    onUpdate: updateCurrentLink
+  });
+}

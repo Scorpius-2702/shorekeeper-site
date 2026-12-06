@@ -12,6 +12,7 @@
     <script src = "https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/MotionPathPlugin.min.js" defer></script>
     <script src = "https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrollTrigger.min.js" defer></script>
     <script src = "https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/SplitText.min.js" defer></script>
+    <script src = "https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrollSmoother.min.js" defer></script>
     <script src = "script.js" defer></script>
 </head>
 <body>
@@ -28,6 +29,8 @@
             </ul>
         </nav>
     </header>
+    <div id="smooth-wrapper">
+    <div id="smooth-content">
     <main>
         <!-- Stage 1: Replicate Kuro Games home menu -->
         <section id = "home" class = "screen">
@@ -221,6 +224,8 @@
     <div class="term-tip" id="term-tip" role="tooltip">
         <p class="term-tip-title"></p>
         <p class="term-tip-text"></p>
+    </div>
+    </div>
     </div>
     <div class="flutter" aria-hidden="true"></div>
     <template id="butterfly-template">
