@@ -230,6 +230,80 @@ nav ul {
     padding: var(--space-8) var(--space-side);
 }
 
+.horizon {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  z-index: 5;
+  overflow-x: clip;
+  pointer-events: none;
+  visibility: hidden;
+}
+ 
+.horizon > * {
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+ 
+.horizon-dusk,
+.horizon-deep {
+  height: 100vh;
+  opacity: 0;
+}
+ 
+.horizon-dusk {
+  bottom: 0;
+  background-image: linear-gradient(to top, rgb(13 18 28 / 0.2), rgb(13 18 28 / 0.75) 45%);
+}
+ 
+.horizon-deep {
+  top: 0;
+  background-image: linear-gradient(to bottom, rgb(13 18 28 / 0.2), rgb(13 18 28 / 0.75) 45%);
+}
+ 
+.horizon-sky {
+  bottom: 0;
+  height: 140px;
+  background-image: radial-gradient(46% 100% at 50% 100%, rgb(143 211 255 / 0.16), rgb(143 211 255 / 0.05) 55%, transparent 80%);
+}
+ 
+.horizon-sea {
+  top: 0;
+  height: 170px;
+  background-image: radial-gradient(24% 100% at 50% 0%, rgb(212 176 106 / 0.18), transparent 80%);
+}
+ 
+.horizon-glints {
+  top: 2px;
+  height: 150px;
+}
+ 
+.glint {
+  position: absolute;
+  height: 1px;
+  border-radius: 1px;
+}
+ 
+.horizon-line {
+  top: 0;
+  height: 1px;
+  background-image: linear-gradient(to right, transparent 2%, rgb(212 176 106 / 0.3) 16%, #e6cf98 38%, #fff4da 50%, #e6cf98 62%, rgb(212 176 106 / 0.3) 84%, transparent 98%);
+  filter: drop-shadow(0 0 3px rgb(255 236 196 / 0.9));
+}
+ 
+.horizon-sun {
+  top: -9px;
+  left: calc(50% - 90px);
+  right: auto;
+  width: 180px;
+  height: 18px;
+  border-radius: 50%;
+  background-image: radial-gradient(closest-side, rgb(255 244 218 / 0.85), rgb(230 207 152 / 0.3) 60%, transparent);
+}
+
+
 figcaption {
     font-style: italic;
     color: var(--color-muted);

@@ -44,6 +44,7 @@ updateCurrentLink();
 window.addEventListener('scroll', updateCurrentLink);
 
 let smoother = null;
+let pager = null;
 const headerSpace = getComputedStyle(document.documentElement).scrollPaddingTop;
  
 function scrollToScreen(screen) {
@@ -51,7 +52,12 @@ function scrollToScreen(screen) {
     screen.scrollIntoView();
     return;
   }
-  smoother.scrollTo(screen, false, 'top ' + headerSpace);
+  let position = 'top ' + headerSpace;
+  if (pager !== null && pager.isEnabled) {
+    position = 'top top';
+  }
+  smoother.scrollTo(screen, false, position);
+
 }
  
 for (const link of document.querySelectorAll('a[href^="#"]')) {
@@ -60,11 +66,116 @@ for (const link of document.querySelectorAll('a[href^="#"]')) {
       return;
     }
     event.preventDefault();
-    smoother.scrollTo(link.getAttribute('href'), true, 'top ' + headerSpace);
+    const target = document.querySelector(link.getAttribute('href'));
+    if (pager !== null && pager.isEnabled) {
+      goToScreen([...screens].indexOf(target));
+      return;
+    }
+    smoother.scrollTo(target, true, 'top ' + headerSpace);
+
   });
 }
 
+let screenTimeline = null;
+let wheelReady = true;
+const horizon = document.querySelector('.horizon');
+const horizonLine = horizon.querySelector('.horizon-line');
+const horizonDusk = horizon.querySelector('.horizon-dusk');
+const horizonDeep = horizon.querySelector('.horizon-deep');
+const horizonGlints = [];
  
+for (let i = 0; i < 18; i++) {
+  const depth = (i + 0.5) / 18;
+  const spread = 36 + depth * 230;
+  const glint = document.createElement('span');
+  glint.className = 'glint';
+  glint.style.top = `${4 + depth * 128}px`;
+  glint.style.width = `${gsap.utils.random(6, 28) * (0.55 + depth)}px`;
+  glint.style.left = `calc(50% + ${gsap.utils.random(-spread, spread)}px)`;
+  glint.style.backgroundColor = `rgb(230 207 152 / ${0.9 - depth * 0.7})`;
+  horizon.querySelector('.horizon-glints').append(glint);
+  horizonGlints.push(glint);
+}
+
+function nearestScreen() {
+  const y = smoother.scrollTop();
+  let nearest = 0;
+  for (let i = 1; i < screens.length; i++) {
+    if (Math.abs(screens[i].offsetTop - y) < Math.abs(screens[nearest].offsetTop - y)) {
+      nearest = i;
+    }
+  }
+  return nearest;
+}
+ 
+function goToScreen(index) {
+  const from = nearestScreen();
+  if (screenTimeline !== null || index < 0 || index >= screens.length || index === from) {
+    return;
+  }
+  const target = screens[index];
+  const lower = screens[Math.max(from, index)];
+  const shade = index > from ? horizonDeep : horizonDusk;
+  history.replaceState(null, '', '#' + target.id);
+  gsap.set(horizon, { top: lower.offsetTop });
+  gsap.set([horizonDusk, horizonDeep], { opacity: 0 });
+  screenTimeline = gsap.timeline({
+    onComplete: () => {
+      screenTimeline = null;
+    }
+  });
+  screenTimeline
+    .to(smoother, { scrollTop: target.offsetTop, duration: 0.7, ease: 'power2.inOut' }, 0)
+    .fromTo(horizon, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.15 }, 0)
+    .fromTo(shade, { opacity: 1 }, { opacity: 0, duration: 0.7, ease: 'power2.inOut' }, 0)
+    .fromTo(horizonLine, { scaleX: 0.12, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 0.34, ease: 'power2.out' }, 0)
+    .fromTo(horizonGlints, { opacity: 0.15 }, { opacity: 1, duration: 0.15, stagger: { each: 0.015, from: 'random', repeat: 2, yoyo: true } }, 0)
+    .to(horizon, { autoAlpha: 0, duration: 0.3, ease: 'power1.in' }, 0.42);
+}
+
+function wheelPage(step) {
+  const ready = wheelReady;
+  wheelReady = false;
+  if (ready) {
+    goToScreen(nearestScreen() + step);
+  }
+}
+ 
+function updatePaging() {
+  if (pager === null) {
+    return;
+  }
+  const busy = skillsScreen.classList.contains('is-open') || bsSection.classList.contains('is-open');
+  let fits = true;
+  for (const screen of screens) {
+    if (screen.offsetHeight > window.innerHeight + 1) {
+      fits = false;
+    }
+  }
+  if (busy || fits === false) {
+    pager.disable();
+  } else {
+    pager.enable();
+  }
+}
+ 
+document.addEventListener('keydown', (event) => {
+  if (pager === null || pager.isEnabled === false) {
+    return;
+  }
+  let step = 0;
+  if (event.key === 'ArrowDown' || event.key === 'PageDown') {
+    step = 1;
+  } else if (event.key === 'ArrowUp' || event.key === 'PageUp') {
+    step = -1;
+  }
+  if (step === 0) {
+    return;
+  }
+  event.preventDefault();
+  goToScreen(nearestScreen() + step);
+});
+
  
 const skillsScreen = document.querySelector('#skills');
 const cardList = document.querySelector('.skill-cards');
@@ -268,6 +379,7 @@ function openSkill(index) {
   skillsScreen.classList.add('is-open');
   if (wasOpen === false) {
     showSkill(skillData[index]);
+    updatePaging();
     scrollToScreen(skillsScreen);
     setupReading();
     setupDepth();
@@ -295,6 +407,7 @@ function closeSkill() {
   skillsScreen.classList.remove('is-open');
   skillVideo.pause();
   clearDepth();
+  updatePaging();
   scrollToScreen(skillsScreen);
   button.focus();
   clearReading();
@@ -418,7 +531,8 @@ let flutterTimeline = null;
  
 
 function buildRichText(element, text) {
-  const pieces = text.split(/(\*[^*]+\*|\[[^\]]+\]|\{[^}]+\})/);  for (const piece of pieces) {
+  const pieces = text.split(/(\*[^*]+\*|\[[^\]]+\]|\{[^}]+\})/);
+  for (const piece of pieces) {
     if (piece.startsWith('*')) {
       const mark = document.createElement('b');
       mark.className = 'hl';
@@ -427,10 +541,12 @@ function buildRichText(element, text) {
     } else if (piece.startsWith('[')) {
       element.append(buildTerm(piece.slice(1, -1)));
     } else if (piece.startsWith('{')) {
-  const mark = document.createElement('b');
-  mark.className = 'hl-blue';
-  mark.textContent = piece.slice(1, -1);
-  element.append(mark);
+      const mark = document.createElement('b');
+      mark.className = 'hl-blue';
+      mark.textContent = piece.slice(1, -1);
+      element.append(mark);
+
+
     } else {
       element.append(piece);
     }
@@ -1354,6 +1470,7 @@ function openSector(index) {
   fillWorld(sector);
   startDrift();
   bsSection.classList.add('is-open');
+  updatePaging();
   scrollToScreen(bsSection);
   const firstTape = bsStage.querySelector('.tape, .tl-button');
   if (firstTape !== null) {
@@ -1373,6 +1490,7 @@ function closeSector() {
   bsWorld.textContent = '';
   stopDrift();
   currentSector = -1;
+  updatePaging();
   scrollToScreen(bsSection);
   bar.focus();
 }
@@ -1410,4 +1528,21 @@ if (reduceMotion === false) {
     smooth: 1,
     onUpdate: updateCurrentLink
   });
+    pager = ScrollTrigger.observe({
+    type: 'wheel',
+    tolerance: 10,
+    preventDefault: true,
+    onDown: () => wheelPage(1),
+    onUp: () => wheelPage(-1),
+    onStop: () => {
+      wheelReady = true;
+    },
+    onStopDelay: 0.2
+  });
+  new ResizeObserver(updatePaging).observe(document.querySelector('#smooth-content'));
+  const startScreen = document.getElementById(location.hash.slice(1));
+  if (startScreen !== null) {
+    smoother.scrollTo(startScreen, false);
+  }
+
 }
