@@ -82,20 +82,7 @@ const horizon = document.querySelector('.horizon');
 const horizonLine = horizon.querySelector('.horizon-line');
 const horizonDusk = horizon.querySelector('.horizon-dusk');
 const horizonDeep = horizon.querySelector('.horizon-deep');
-const horizonGlints = [];
- 
-for (let i = 0; i < 18; i++) {
-  const depth = (i + 0.5) / 18;
-  const spread = 36 + depth * 230;
-  const glint = document.createElement('span');
-  glint.className = 'glint';
-  glint.style.top = `${4 + depth * 128}px`;
-  glint.style.width = `${gsap.utils.random(6, 28) * (0.55 + depth)}px`;
-  glint.style.left = `calc(50% + ${gsap.utils.random(-spread, spread)}px)`;
-  glint.style.backgroundColor = `rgb(230 207 152 / ${0.9 - depth * 0.7})`;
-  horizon.querySelector('.horizon-glints').append(glint);
-  horizonGlints.push(glint);
-}
+
 
 function nearestScreen() {
   const y = smoother.scrollTop();
@@ -129,7 +116,6 @@ function goToScreen(index) {
     .fromTo(horizon, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.15 }, 0)
     .fromTo(shade, { opacity: 1 }, { opacity: 0, duration: 0.7, ease: 'power2.inOut' }, 0)
     .fromTo(horizonLine, { scaleX: 0.12, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 0.34, ease: 'power2.out' }, 0)
-    .fromTo(horizonGlints, { opacity: 0.15 }, { opacity: 1, duration: 0.15, stagger: { each: 0.015, from: 'random', repeat: 2, yoyo: true } }, 0)
     .to(horizon, { autoAlpha: 0, duration: 0.3, ease: 'power1.in' }, 0.42);
 }
 

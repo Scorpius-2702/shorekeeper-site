@@ -230,7 +230,58 @@
         <div class="horizon-deep"></div>
         <div class="horizon-sky"></div>
         <div class="horizon-sea"></div>
-        <div class="horizon-glints"></div>
+        <div class="horizon-water">
+            <svg class="horizon-plane" viewBox="0 0 1000 700">
+                <defs>
+                    <linearGradient id="moon-fade" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0" stop-color="#fff6e2" stop-opacity="0.9"/>
+                        <stop offset="0.35" stop-color="#ead3a0" stop-opacity="0.35"/>
+                        <stop offset="0.8" stop-color="#e6cf98" stop-opacity="0"/>
+                    </linearGradient>
+                    <linearGradient id="moon-side" x1="440" y1="0" x2="560" y2="0" gradientUnits="userSpaceOnUse">
+                        <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+                        <stop offset="0.5" stop-color="#fff"/>
+                        <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+                    </linearGradient>
+                    <mask id="moon-edge">
+                        <rect width="1000" height="700" fill="url(#moon-side)"/>
+                    </mask>
+                    <filter id="horizon-ripple" x="-50%" y="0" width="200%" height="1" color-interpolation-filters="sRGB">
+                        <feTurbulence type="fractalNoise" baseFrequency="0.006 0.14" numOctaves="2" seed="3" result="waves"/>
+                        <feDisplacementMap in="SourceGraphic" in2="waves" scale="90" xChannelSelector="R" yChannelSelector="G"/>
+                        <feGaussianBlur stdDeviation="0.6 0.3"/>
+                    </filter>
+                    <linearGradient id="sparkle-fade" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0" stop-color="#fff6e2"/>
+                        <stop offset="0.25" stop-color="#ead3a0" stop-opacity="0.75"/>
+                        <stop offset="0.7" stop-color="#e6cf98" stop-opacity="0.12"/>
+                        <stop offset="1" stop-color="#e6cf98" stop-opacity="0"/>
+                    </linearGradient>
+                    <linearGradient id="sparkle-side" x1="420" y1="0" x2="580" y2="0" gradientUnits="userSpaceOnUse">
+                        <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+                        <stop offset="0.5" stop-color="#fff"/>
+                        <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+                    </linearGradient>
+                    <mask id="sparkle-edge">
+                        <rect width="1000" height="700" fill="url(#sparkle-side)"/>
+                    </mask>
+                    <filter id="horizon-sparkle" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
+                        <feTurbulence type="fractalNoise" baseFrequency="0.03 0.16" numOctaves="2" seed="7" result="waves"/>
+                        <feColorMatrix in="waves" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1 0 0 0 0" result="height"/>
+                        <feComponentTransfer in="height" result="crests">
+                            <feFuncA type="table" tableValues="0 0 0 0 0 0.6 1"/>
+                        </feComponentTransfer>
+                        <feComposite in="SourceGraphic" in2="crests" operator="in"/>
+                    </filter>
+                </defs>
+                <g filter="url(#horizon-ripple)" opacity="0.55">
+                    <rect x="440" y="0" width="120" height="700" fill="url(#moon-fade)" mask="url(#moon-edge)"/>
+                </g>
+                <g mask="url(#sparkle-edge)">
+                    <rect x="420" y="0" width="160" height="700" fill="url(#sparkle-fade)" filter="url(#horizon-sparkle)"/>
+                </g>
+            </svg>
+        </div>
         <div class="horizon-line"></div>
         <div class="horizon-sun"></div>
     </div>

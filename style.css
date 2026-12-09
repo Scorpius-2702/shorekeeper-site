@@ -275,16 +275,22 @@ nav ul {
   background-image: radial-gradient(24% 100% at 50% 0%, rgb(212 176 106 / 0.18), transparent 80%);
 }
  
-.horizon-glints {
-  top: 2px;
-  height: 150px;
+.horizon-water {
+  top: 0;
+  perspective: 500px;
+  perspective-origin: 50% 0;
 }
  
-.glint {
+.horizon-plane {
   position: absolute;
-  height: 1px;
-  border-radius: 1px;
+  left: calc(50% - 500px);
+  top: 0;
+  width: 1000px;
+  height: 700px;
+  transform-origin: 50% 0;
+  transform: rotateX(81deg);
 }
+
  
 .horizon-line {
   top: 0;
