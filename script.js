@@ -314,8 +314,7 @@ function setupDepth() {
   if (reduceMotion) {
     return;
   }
-  depthTween = gsap.to('.skill-video, .skill-shade, .skill-close, .skill-hero, .skill-cards', {
-    y: () => window.innerHeight * 0.15,
+depthTween = gsap.to('.skill-video, .skill-still, .skill-shade, .skill-close, .skill-hero, .skill-cards', {    y: () => window.innerHeight * 0.15,
     ease: 'none',
     scrollTrigger: {
       trigger: skillsScreen,
@@ -373,6 +372,7 @@ function openSkill(index) {
     return;
   }
   leaveHero(() => {
+    wipeVideo();
     showSkill(skillData[index]);
     setupReading();
     revealHero();
@@ -406,6 +406,7 @@ document.querySelector('.skill-close').addEventListener('click', closeSkill);
 const skillVideo = document.querySelector('.skill-video');
 const movesBox = document.querySelector('.skill-moves');
 const videoToggle = document.querySelector('.video-toggle');
+const skillStill = document.querySelector('.skill-still');
  
 let videoPaused = reduceMotion;
  
@@ -415,6 +416,25 @@ function playVideo() {
   }
   skillVideo.play().catch(() => {});
 }
+
+function wipeVideo() {
+  if (reduceMotion || skillVideo.readyState < 2) {
+    return;
+  }
+  skillStill.width = skillVideo.videoWidth;
+  skillStill.height = skillVideo.videoHeight;
+  skillStill.getContext('2d').drawImage(skillVideo, 0, 0);
+  gsap.fromTo(skillStill, { '--wipe': '0%', autoAlpha: 1 }, {
+    '--wipe': '140%',
+    duration: 1.1,
+    ease: 'power2.inOut',
+    overwrite: 'auto',
+    onComplete: () => {
+      gsap.set(skillStill, { autoAlpha: 0 });
+    }
+  });
+}
+
 
 function buildMoves(skill) {
   movesBox.textContent = '';
@@ -427,6 +447,7 @@ function buildMoves(skill) {
     button.type = 'button';
     button.textContent = skill.moves[i].name;
     button.addEventListener('click', () => {
+      wipeVideo();
       showMove(skill, i);
     });
     movesBox.append(button);
@@ -1514,7 +1535,7 @@ if (reduceMotion === false) {
     smooth: 1,
     onUpdate: updateCurrentLink
   });
-    pager = ScrollTrigger.observe({
+  pager = ScrollTrigger.observe({
     type: 'wheel',
     tolerance: 10,
     preventDefault: true,

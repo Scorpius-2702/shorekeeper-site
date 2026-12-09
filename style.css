@@ -598,6 +598,7 @@ figcaption {
 
 .skill-backdrop,
 .skill-video,
+.skill-still,
 .skill-shade {
   display: none;
   position: absolute;
@@ -611,7 +612,15 @@ figcaption {
     object-fit: cover;
     z-index: -2;
 }
- 
+.skill-still {
+    --wipe: 140%;
+    visibility: hidden;
+    object-fit: cover;
+    z-index: -2;
+    mask-image: linear-gradient(to right, transparent calc(var(--wipe) - 40%), #000 var(--wipe));
+}
+
+
 .skill-shade {
     background-image: linear-gradient(to right, var(--color-shade-dark) 25%, var(--color-shade-clear) 55%);
     z-index: -1;
@@ -828,6 +837,7 @@ figcaption {
 
 .skills.is-open .skill-backdrop,
 .skills.is-open .skill-video,
+.skills.is-open .skill-still,
 .skills.is-open .skill-shade {
   display: block;
 }
