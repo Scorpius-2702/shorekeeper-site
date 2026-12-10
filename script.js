@@ -314,7 +314,8 @@ function setupDepth() {
   if (reduceMotion) {
     return;
   }
-depthTween = gsap.to('.skill-video, .skill-still, .skill-shade, .skill-close, .skill-hero, .skill-cards', {    y: () => window.innerHeight * 0.15,
+  depthTween = gsap.to('.skill-video, .skill-still, .skill-shade, .skill-close, .skill-hero, .skill-cards', {
+    y: () => window.innerHeight * 0.15,
     ease: 'none',
     scrollTrigger: {
       trigger: skillsScreen,
@@ -506,6 +507,34 @@ videoToggle.addEventListener('click', () => {
 });
 
 updateToggle();
+
+const musicToggle = document.querySelector('.music-toggle');
+const music = document.querySelector('.music');
+
+function setMusic(on) {
+  if (on) {
+    musicToggle.setAttribute('aria-pressed', 'true');
+    music.volume = 0;
+    music.play().catch(() => {
+      musicToggle.setAttribute('aria-pressed', 'false');
+    });
+    gsap.to(music, { volume: 0.5, duration: 0.8, overwrite: 'auto' });
+  } else {
+    musicToggle.setAttribute('aria-pressed', 'false');
+    gsap.to(music, {
+      volume: 0,
+      duration: 0.4,
+      overwrite: 'auto',
+      onComplete: () => {
+        music.pause();
+      }
+    });
+  }
+}
+
+musicToggle.addEventListener('click', () => {
+  setMusic(musicToggle.getAttribute('aria-pressed') === 'false');
+});
 
 async function loadSkills() {
   const response = await fetch('skills.json');

@@ -9,14 +9,14 @@
         "meta": "The Second Instance",
         "featured": true,
         "look": "light",
-        "image": "images/30.jpg",
+        "image": "images/30.webp",
         "tiles": [
-          { "image": "images/30.jpg", "position": "56% 31%" },
-          { "image": "images/54.jpg", "position": "60% 29%" },
+          { "image": "images/30.webp", "position": "56% 31%" },
+          { "image": "images/54.webp", "position": "60% 29%" },
           { "image": "images/14.jpg", "position": "65% 49%" },
           null,
-          { "image": "images/Shorekeeper-10.jpg", "position": "45% 28%" },
-          { "image": "images/shorekeeper.jpg", "position": "center" },
+          { "image": "images/Shorekeeper-10.webp", "position": "45% 28%" },
+          { "image": "images/shorekeeper.webp", "position": "center" },
           null,
           null,
           null,
@@ -248,7 +248,7 @@
   {
     "code": "TL",
     "label": "Timeline",
-    "art": "images/gallery-3.jpg",
+    "art": "images/gallery-3.webp",
     "layout": "timeline",
     "entries": [
       {

@@ -225,6 +225,73 @@ nav ul {
     list-style-type: none;
 }
 
+.music-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-1) 0;
+    border: 0;
+    background: none;
+    color: var(--color-muted);
+    font: inherit;
+    text-transform: uppercase;
+    letter-spacing: 0.1rem;
+    cursor: pointer;
+    transition: color var(--duration-1) var(--ease-standard);
+}
+
+.music-toggle:hover,
+.music-toggle:focus-visible,
+.music-toggle[aria-pressed = "true"] {
+    color: var(--color-text);
+}
+
+.music-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 0.8em;
+}
+
+.music-bars span {
+    width: 2px;
+    height: 30%;
+    background-color: currentColor;
+}
+
+.music-toggle[aria-pressed = "true"] .music-bars span {
+    background-color: var(--color-accent);
+    animation: music-bar 900ms var(--ease-standard) infinite alternate;
+}
+
+.music-bars span:nth-child(2) {
+    animation-delay: -300ms;
+}
+
+.music-bars span:nth-child(3) {
+    animation-delay: -600ms;
+}
+
+.music-bars span:nth-child(4) {
+    animation-delay: -150ms;
+}
+
+@keyframes music-bar {
+    from {
+        height: 30%;
+    }
+    to {
+        height: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .music-toggle[aria-pressed = "true"] .music-bars span {
+        animation: none;
+        height: 70%;
+    }
+}
+
 .screen{
     min-height: 100vh;
     padding: var(--space-8) var(--space-side);
@@ -855,6 +922,10 @@ figcaption {
   nav {
     margin: 0;
   }
+
+  .music-toggle {
+    justify-self: end;
+  }
 }
  
  
@@ -869,7 +940,23 @@ figcaption {
     justify-content: center;
     gap: 0.5rem 1.25rem;
   }
- 
+
+  .music-toggle {
+    position: absolute;
+    top: 0.25rem;
+    right: calc(var(--space-side) - 0.5rem);
+    padding: 0.5rem;
+  }
+
+  .music-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   .skills {
     grid-template-columns: minmax(0, 1fr);
   }
