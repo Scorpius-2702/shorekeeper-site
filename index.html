@@ -28,11 +28,25 @@
 
             </ul>
         </nav>
-        <button class = "music-toggle" type = "button" aria-pressed = "false">
-            <span class = "music-bars" aria-hidden = "true"><span></span><span></span><span></span><span></span></span>
-            <span class = "music-label">Music</span>
-        </button>
-        <audio class = "music" src = "audio/theme.mp3" loop preload = "none"></audio>
+        <div class = "music-box">
+            <button class = "music-toggle" type = "button" aria-pressed = "false" aria-expanded = "false" aria-controls = "music-panel">
+                <span class = "music-bars" aria-hidden = "true"><span></span><span></span><span></span><span></span></span>
+                <span class = "music-label">Music</span>
+            </button>
+            <div class = "music-panel" id = "music-panel">
+                <p class = "music-head">
+                    <span class = "music-cap">Soundtrack</span>
+                    <span class = "music-count"></span>
+                </p>
+                <ol class = "music-list"></ol>
+                <p class = "music-foot">
+                    <button class = "music-play" type = "button">Play</button>
+                    <span class = "music-now">No track</span>
+                </p>
+            </div>
+        </div>
+        <audio class = "music" loop preload = "none"></audio>
+
     </header>
     <div id="smooth-wrapper">
     <div id="smooth-content">

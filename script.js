@@ -78,6 +78,8 @@ for (const link of document.querySelectorAll('a[href^="#"]')) {
 
 let screenTimeline = null;
 let wheelReady = true;
+const smoothContent = document.querySelector('#smooth-content');
+let scrollTimer = null;
 const horizon = document.querySelector('.horizon');
 const horizonLine = horizon.querySelector('.horizon-line');
 const horizonDusk = horizon.querySelector('.horizon-dusk');
@@ -510,17 +512,33 @@ updateToggle();
 
 const musicToggle = document.querySelector('.music-toggle');
 const music = document.querySelector('.music');
+const musicBox = document.querySelector('.music-box');
+const musicLabel = document.querySelector('.music-label');
+const musicList = document.querySelector('.music-list');
+const musicPlay = document.querySelector('.music-play');
+const musicNow = document.querySelector('.music-now');
+const canHover = window.matchMedia('(hover: hover)').matches;
+let musicTracks = [];
+let currentTrack = -1;
+
 
 function setMusic(on) {
+  if (on && currentTrack === -1 && musicTracks.length > 0) {
+    pickTrack(0);
+    return;
+  }
   if (on) {
     musicToggle.setAttribute('aria-pressed', 'true');
+    musicPlay.textContent = 'Pause';
     music.volume = 0;
     music.play().catch(() => {
       musicToggle.setAttribute('aria-pressed', 'false');
+      musicPlay.textContent = 'Play';
     });
     gsap.to(music, { volume: 0.5, duration: 0.8, overwrite: 'auto' });
   } else {
     musicToggle.setAttribute('aria-pressed', 'false');
+    musicPlay.textContent = 'Play';
     gsap.to(music, {
       volume: 0,
       duration: 0.4,
@@ -533,8 +551,116 @@ function setMusic(on) {
 }
 
 musicToggle.addEventListener('click', () => {
+  if (canHover === false) {
+    setPanel(musicBox.classList.contains('is-open') === false);
+    return;
+  }
   setMusic(musicToggle.getAttribute('aria-pressed') === 'false');
 });
+
+musicPlay.addEventListener('click', () => {
+  setMusic(musicToggle.getAttribute('aria-pressed') === 'false');
+});
+ 
+function setPanel(open) {
+  musicBox.classList.toggle('is-open', open);
+  musicToggle.setAttribute('aria-expanded', open);
+}
+
+function pickTrack(index) {
+  if (index === currentTrack && musicToggle.getAttribute('aria-pressed') === 'true') {
+    return;
+  }
+  if (index !== currentTrack) {
+    const buttons = musicList.querySelectorAll('.music-track');
+    if (currentTrack !== -1) {
+      buttons[currentTrack].removeAttribute('aria-current');
+    }
+    buttons[index].setAttribute('aria-current', 'true');
+    currentTrack = index;
+    music.src = musicTracks[index].file;
+    musicLabel.textContent = musicTracks[index].title;
+    musicToggle.title = musicTracks[index].title;
+    musicToggle.classList.add('has-track');
+    musicNow.textContent = `Now ${twoDigits(index + 1)} / ${twoDigits(musicTracks.length)}`;
+    musicList.style.setProperty('--progress', 0);
+  }
+  setMusic(true);
+}
+ 
+function buildTrack(track, index) {
+  const item = document.createElement('li');
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'music-track';
+  const num = document.createElement('span');
+  num.className = 'music-num';
+  num.textContent = twoDigits(index + 1);
+  const title = document.createElement('span');
+  title.className = 'music-title';
+  title.textContent = track.title;
+  const time = document.createElement('span');
+  time.className = 'music-time';
+  time.textContent = '-:--';
+  const progress = document.createElement('span');
+  progress.className = 'music-progress';
+  button.append(num, title, time, progress);
+  button.addEventListener('click', () => {
+    pickTrack(index);
+  });
+  item.append(button);
+ 
+  const probe = new Audio();
+  probe.preload = 'metadata';
+  probe.addEventListener('loadedmetadata', () => {
+    const seconds = Math.round(probe.duration);
+    time.textContent = `${Math.floor(seconds / 60)}:${twoDigits(seconds % 60)}`;
+  });
+  probe.src = track.file;
+  return item;
+}
+ 
+async function loadMusic() {
+  const response = await fetch('music.json');
+  musicTracks = await response.json();
+  for (let i = 0; i < musicTracks.length; i++) {
+    musicList.append(buildTrack(musicTracks[i], i));
+  }
+  document.querySelector('.music-count').textContent = `${twoDigits(musicTracks.length)} tracks`;
+}
+ 
+loadMusic();
+ 
+music.addEventListener('timeupdate', () => {
+  musicList.style.setProperty('--progress', music.currentTime / music.duration || 0);
+});
+
+musicBox.addEventListener('focusin', (event) => {
+  if (musicBox.contains(event.relatedTarget) === false && event.target.matches(':focus-visible')) {
+    setPanel(true);
+  }
+});
+ 
+musicBox.addEventListener('focusout', (event) => {
+  if (musicBox.contains(event.relatedTarget) === false) {
+    setPanel(false);
+  }
+});
+ 
+musicBox.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && musicBox.classList.contains('is-open')) {
+    event.stopPropagation();
+    setPanel(false);
+    musicToggle.focus();
+  }
+});
+ 
+document.addEventListener('pointerdown', (event) => {
+  if (musicBox.contains(event.target) === false) {
+    setPanel(false);
+  }
+});
+
 
 async function loadSkills() {
   const response = await fetch('skills.json');
@@ -1562,8 +1688,16 @@ gsap.registerPlugin(MotionPathPlugin, ScrollTrigger, SplitText, ScrollSmoother);
 if (reduceMotion === false) {
   smoother = ScrollSmoother.create({
     smooth: 1,
-    onUpdate: updateCurrentLink
+    onUpdate: () => {
+      updateCurrentLink();
+      smoothContent.classList.add('is-scrolling');
+      clearTimeout(scrollTimer);
+      scrollTimer = setTimeout(() => {
+        smoothContent.classList.remove('is-scrolling');
+      }, 150);
+    }
   });
+  smoothContent.style.willChange = 'transform';
   pager = ScrollTrigger.observe({
     type: 'wheel',
     tolerance: 10,
