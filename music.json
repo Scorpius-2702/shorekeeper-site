@@ -1,6 +1,6 @@
 [
-  { "title": "[Astrum Unicum / Stars, Rebirth, and You]", "file": "audio/Astrum Unicum-Stars, Rebirth, and You.mp3" },
-  { "title": "[De Caelo / On the Heavens]", "file": "audio/De Caelo-On the Heavens.m4a" },
-  { "title": "[De Anima / On the Souls]", "file": "audio/De Anima-On the Souls.m4a"},
-  { "title": "[De insomniis / On Dreams]", "file": "audio/De insomniis-On Dreams.m4a"}
+  { "title": "Astrum Unicum / Stars, Rebirth, and You", "file": "audio/Astrum Unicum-Stars, Rebirth, and You.mp3" },
+  { "title": "De Caelo / On the Heavens", "file": "audio/De Caelo-On the Heavens.m4a" },
+  { "title": "De Anima / On the Souls", "file": "audio/De Anima-On the Souls.m4a"},
+  { "title": "De insomniis / On Dreams", "file": "audio/De insomniis-On Dreams.m4a"}
 ]
