@@ -248,7 +248,7 @@
   {
     "code": "TL",
     "label": "Timeline",
-    "art": "images/gallery-3.webp",
+    "art": "images/bar-timeline.webp",
     "layout": "timeline",
     "entries": [
       {
