@@ -150,6 +150,7 @@
         <section id = "story" class = "screen story">
             <div class = "story-art" aria-hidden = "true">
                 <img src = "images/story-portrait.jpg" alt = "" class = "story-photo">
+                <div class = "story-veil"></div>
                 <div class = "story-dim"></div>
             </div>
             <div class = "story-head">
@@ -182,13 +183,18 @@
             </div>
             <div class = "story-read" hidden>
                 <div class = "story-bar">
-                    <span class = "story-bar-name">The Shorekeeper</span>
                     <span class = "story-bar-tabs">
                         <button class = "story-bar-tab" type = "button" data-tab = "profile">Profile</button>
                         <button class = "story-bar-tab" type = "button" data-tab = "reports">Reports</button>
                         <button class = "story-bar-tab" type = "button" data-tab = "stories">Stories</button>
                     </span>
-                    <span class = "story-bar-where"></span>
+                    <span class = "story-bar-end">
+                        <span class = "story-lang" role = "group" aria-label = "Story language" hidden>
+                            <button class = "lang-button" type = "button" data-lang = "en">EN</button>
+                            <button class = "lang-button" type = "button" data-lang = "vi">VI</button>
+                        </span>
+                        <span class = "story-bar-where"></span>
+                    </span>
                 </div>
                 <div class = "story-body">
                     <aside class = "story-rail">
@@ -202,10 +208,14 @@
                     </aside>
                     <div class = "story-text" data-part = "reports"></div>
                     <div class = "story-text" data-part = "stories"></div>
+                    <div class = "story-gate" aria-hidden = "true">
+                        <span>Keep scrolling for Black Shores</span>
+                        <span class = "gate-line"></span>
+                    </div>
                 </div>
             </div>
         </section>
-
+  
                 <!--Stage 5: Black Shores archive-->
         <section id = "black-shores" class = "screen black-shores">
             <div class = "bs-stars"></div>

@@ -1042,6 +1042,7 @@ const storyScreen = document.querySelector('#story');
 const storyArt = storyScreen.querySelector('.story-art');
 const storyPhoto = storyScreen.querySelector('.story-photo');
 const storyDim = storyScreen.querySelector('.story-dim');
+const storyVeil = storyScreen.querySelector('.story-veil');
 const storyRead = storyScreen.querySelector('.story-read');
 const storyBar = storyScreen.querySelector('.story-bar');
 const storyWhere = storyScreen.querySelector('.story-bar-where');
@@ -1055,6 +1056,10 @@ const storyParts = {
   reports: { label: 'Reports', word: 'Record', chapters: [] },
   stories: { label: 'Stories', word: 'Story', chapters: [] }
 };
+const storyLangBox = storyScreen.querySelector('.story-lang');
+const langButtons = storyScreen.querySelectorAll('.lang-button');
+const storyLangs = { en: [], vi: [] };
+let storyLang = localStorage.getItem('story-lang') === 'vi' ? 'vi' : 'en';
 let storyPart = 'profile';
 let storyChapter = 0;
 let storyProgress = 0;
@@ -1230,6 +1235,7 @@ function buildNext(labelText, titleText, onClick) {
 function fillToc(part) {
   const list = storyScreen.querySelector(`.story-toc[data-part="${part}"]`);
   const chapters = storyParts[part].chapters;
+  list.textContent = '';
   for (let i = 0; i < chapters.length; i++) {
     const item = document.createElement('li');
     const button = document.createElement('button');
@@ -1250,52 +1256,124 @@ function fillToc(part) {
   }
 }
 
+function linkStories(chapters) {
+  for (let i = 0; i < chapters.length; i++) {
+    chapters[i].element.append(buildEnd());
+    if (i === chapters.length - 1) {
+      chapters[i].element.append(buildNext('End of stories', 'Back to profile', closeStory));
+    } else {
+      chapters[i].element.append(buildNext(`Next story · ${twoDigits(i + 2)}`, chapters[i + 1].title, () => {
+        goToChapter(i + 1);
+      }));
+    }
+  }
+}
+
+async function readText(file) {
+  const response = await fetch(file);
+  if (response.ok === false) {
+    return null;
+  }
+  return response.text();
+}
+
 async function loadStory() {
   const response = await fetch('story.json');
   const files = await response.json();
   for (const part of ['reports', 'stories']) {
     const box = storyScreen.querySelector(`.story-text[data-part="${part}"]`);
-    const chapters = storyParts[part].chapters;
     const texts = [];
+    const textsVi = [];
     for (const file of files[part]) {
-      const fileResponse = await fetch(file);
-      if (fileResponse.ok === false) {
+      const text = await readText(file);
+      if (text === null) {
         console.warn(`Story file not found: ${file}`);
         continue;
       }
-      texts.push(await fileResponse.text());
-    }
-    for (let i = 0; i < texts.length; i++) {
+      texts.push(text);
       if (part === 'stories') {
-        chapters.push(buildStory(texts[i], i, texts.length));
-      } else {
-        chapters.push(buildRecord(texts[i], i));
-      }
-    }
-    for (let i = 0; i < chapters.length; i++) {
-      box.append(chapters[i].element);
-      if (part === 'reports') {
-        continue;
-      }
-      chapters[i].element.append(buildEnd());
-      if (i === chapters.length - 1) {
-        chapters[i].element.append(buildNext('End of stories', 'Back to profile', closeStory));
-      } else {
-        chapters[i].element.append(buildNext(`Next story · ${twoDigits(i + 2)}`, chapters[i + 1].title, () => {
-          goToChapter(i + 1);
-        }));
+        const textVi = await readText(file.replace('story/', 'story/vi/'));
+        textsVi.push(textVi === null ? text : textVi);
       }
     }
     if (part === 'reports') {
+      const chapters = storyParts.reports.chapters;
+      for (let i = 0; i < texts.length; i++) {
+        chapters.push(buildRecord(texts[i], i));
+        box.append(chapters[i].element);
+      }
       box.append(buildNext('Next part', 'Stories', () => {
         openStoryPart('stories', true);
       }));
+    } else {
+      for (let i = 0; i < texts.length; i++) {
+        storyLangs.en.push(buildStory(texts[i], i, texts.length));
+        storyLangs.vi.push(buildStory(textsVi[i], i, texts.length));
+      }
+      linkStories(storyLangs.en);
+      linkStories(storyLangs.vi);
+      storyParts.stories.chapters = storyLangs[storyLang];
+      for (const chapter of storyParts.stories.chapters) {
+        box.append(chapter.element);
+      }
     }
     fillToc(part);
   }
+  showLang();
 }
 
 loadStory();
+
+function showLang() {
+  for (const button of langButtons) {
+    button.setAttribute('aria-pressed', String(button.dataset.lang === storyLang));
+  }
+}
+
+function readingSpot() {
+  const blocks = storyParts.stories.chapters[storyChapter].element.children;
+  for (let i = 0; i < blocks.length; i++) {
+    if (blocks[i].getBoundingClientRect().bottom > readTop()) {
+      return i;
+    }
+  }
+  return 0;
+}
+
+function setStoryLang(lang) {
+  if (lang === storyLang) {
+    return;
+  }
+  const reading = storyPart === 'stories';
+  const chapterIndex = storyChapter;
+  const spot = reading ? readingSpot() : 0;
+  const box = storyScreen.querySelector('.story-text[data-part="stories"]');
+  storyLang = lang;
+  localStorage.setItem('story-lang', lang);
+  showLang();
+  if (reading) {
+    clearStoryReading();
+  }
+  storyParts.stories.chapters = storyLangs[lang];
+  box.replaceChildren(...storyLangs[lang].map((chapter) => chapter.element));
+  fillToc('stories');
+  if (reading === false) {
+    return;
+  }
+  fillRail('stories');
+  ScrollTrigger.refresh();
+  const blocks = storyLangs[lang][chapterIndex].element.children;
+  scrollStoryTo(blocks[Math.min(spot, blocks.length - 1)], readTop(), false);
+  setupStoryReading(true);
+  setChapter(chapterIndex);
+  gsap.fromTo(box, { autoAlpha: 0 }, { autoAlpha: 1, duration: reduceMotion ? 0 : 0.45, ease: 'power2.out' });
+}
+
+for (const button of langButtons) {
+  button.addEventListener('click', () => {
+    setStoryLang(button.dataset.lang);
+  });
+}
 
 function showWhere() {
   const part = storyParts[storyPart];
@@ -1348,13 +1426,13 @@ function readTop() {
   return barTop() + storyBar.offsetHeight + 24;
 }
 
-function scrollStoryTo(target, offset) {
+function scrollStoryTo(target, offset, smooth = true) {
   if (smoother === null) {
     window.scrollTo(0, target.getBoundingClientRect().top + window.scrollY - offset);
     return;
   }
   const last = storyScreen.offsetTop + storyScreen.offsetHeight - window.innerHeight;
-  smoother.scrollTo(Math.min(smoother.offset(target, `top ${offset}px`), last), true);
+  smoother.scrollTo(Math.min(smoother.offset(target, `top ${offset}px`), last), smooth);
 }
 
 function goToChapter(index) {
@@ -1375,6 +1453,7 @@ function setStoryTab(part) {
 }
 
 function clearStoryReading() {
+  clearGate();
   if (storyContext !== null) {
     storyContext.revert();
     storyContext = null;
@@ -1384,7 +1463,7 @@ function clearStoryReading() {
   }
 }
 
-function setupStoryReading() {
+function setupStoryReading(revealAll = false) {
   clearStoryReading();
   const text = storyScreen.querySelector(`.story-text[data-part="${storyPart}"]`);
   const chapters = storyParts[storyPart].chapters;
@@ -1435,8 +1514,9 @@ function setupStoryReading() {
         scrub: true
       }
     })
-      .fromTo(storyDim, { opacity: 0 }, { opacity: 0.72, ease: 'none' }, 0)
-      .fromTo(storyPhoto, { yPercent: 0 }, { yPercent: -6, ease: 'none' }, 0);
+      .fromTo(storyDim, { opacity: 0 }, { opacity: 0.2, ease: 'none' }, 0)
+      .fromTo(storyVeil, { opacity: 0 }, { opacity: 1, ease: 'none' }, 0)
+      .fromTo(storyPhoto, { xPercent: 0, yPercent: 0 }, { xPercent: -10, yPercent: -6, ease: 'none' }, 0);
 
     gsap.timeline({
       scrollTrigger: {
@@ -1471,7 +1551,7 @@ function setupStoryReading() {
     }
 
     const units = text.querySelectorAll('.story-reveal');
-    if (reduceMotion) {
+    if (reduceMotion || revealAll) {
       for (const unit of units) {
         unit.classList.add('is-seen');
       }
@@ -1504,6 +1584,7 @@ function openStoryPart(part, jump) {
     const wasOpen = storyPart !== 'profile';
     storyPart = part;
     setStoryTab(part);
+    storyLangBox.hidden = part !== 'stories';
     for (const box of storyScreen.querySelectorAll('.story-text')) {
       box.hidden = box.dataset.part !== part;
     }
@@ -1581,6 +1662,61 @@ function leaveStory(step) {
     smoother.scrollTo(next, false);
   });
 }
+
+const storyGate = storyScreen.querySelector('.story-gate');
+const gateNeed = 160;
+let gatePush = 0;
+let gateReady = false;
+let gateTimer = null;
+
+function setGate(push) {
+  gatePush = push;
+  storyGate.style.setProperty('--gate', Math.min(push / gateNeed, 1));
+}
+
+function clearGate() {
+  clearTimeout(gateTimer);
+  gateReady = false;
+  setGate(0);
+  storyScreen.classList.remove('is-gated');
+}
+
+function holdAtEnd(event) {
+  if (storyPart === 'profile' || smoother === null || storyCanLeave() === false) {
+    return;
+  }
+  const delta = event.deltaMode === 1 ? event.deltaY * 40 : event.deltaY;
+  if (delta < 0) {
+    clearGate();
+    return;
+  }
+  const y = window.scrollY;
+  const last = storyScreen.offsetTop + storyScreen.offsetHeight - window.innerHeight;
+  if (y + delta < last - 1) {
+    return;
+  }
+  event.preventDefault();
+  clearTimeout(gateTimer);
+  gateTimer = setTimeout(() => {
+    gateReady = true;
+    setGate(0);
+  }, 250);
+  storyScreen.classList.add('is-gated');
+  if (y < last - 1) {
+    gateReady = false;
+    smoother.scrollTo(last, true);
+    return;
+  }
+  if (gateReady === false) {
+    return;
+  }
+  setGate(gatePush + delta);
+  if (gatePush >= gateNeed) {
+    leaveStory(1);
+  }
+}
+
+window.addEventListener('wheel', holdAtEnd, { passive: false });
 
 for (const tab of storyScreen.querySelectorAll('.story-tab')) {
   tab.addEventListener('click', () => {
