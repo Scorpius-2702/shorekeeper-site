@@ -133,8 +133,7 @@ function updatePaging() {
   if (pager === null) {
     return;
   }
-  const busy = skillsScreen.classList.contains('is-open') || bsSection.classList.contains('is-open');
-  let fits = true;
+const busy = skillsScreen.classList.contains('is-open') || bsSection.classList.contains('is-open') || storyScreen.classList.contains('is-open');  let fits = true;
   for (const screen of screens) {
     if (screen.offsetHeight > window.innerHeight + 1) {
       fits = false;
@@ -149,6 +148,9 @@ function updatePaging() {
  
 document.addEventListener('keydown', (event) => {
   if (pager === null || pager.isEnabled === false) {
+    return;
+  }
+  if (event.target.closest('input, textarea, select') !== null) {
     return;
   }
   let step = 0;
@@ -520,6 +522,25 @@ const musicNow = document.querySelector('.music-now');
 const canHover = window.matchMedia('(hover: hover)').matches;
 let musicTracks = [];
 let currentTrack = -1;
+const musicVol = document.querySelector('.music-vol');
+const musicVolValue = document.querySelector('.music-vol-value');
+let musicLevel = 0.5;
+ 
+function setLevel(percent) {
+  musicLevel = percent / 100;
+  musicVol.style.setProperty('--vol', `${percent}%`);
+  musicVolValue.textContent = percent;
+  if (musicToggle.getAttribute('aria-pressed') === 'true') {
+    gsap.killTweensOf(music);
+    music.volume = musicLevel;
+  }
+}
+ 
+musicVol.addEventListener('input', () => {
+  setLevel(Number(musicVol.value));
+});
+ 
+setLevel(Number(musicVol.value));
 
 
 function setMusic(on) {
@@ -535,7 +556,7 @@ function setMusic(on) {
       musicToggle.setAttribute('aria-pressed', 'false');
       musicPlay.textContent = 'Play';
     });
-    gsap.to(music, { volume: 0.5, duration: 0.8, overwrite: 'auto' });
+    gsap.to(music, { volume: musicLevel, duration: 0.8, overwrite: 'auto' });
   } else {
     musicToggle.setAttribute('aria-pressed', 'false');
     musicPlay.textContent = 'Play';
@@ -1005,6 +1026,496 @@ carousel.addEventListener('pointerup', (event) => {
 
 showSlide(0);
 startAuto();
+
+const storyScreen = document.querySelector('#story');
+const storyArt = storyScreen.querySelector('.story-art');
+const storyPhoto = storyScreen.querySelector('.story-photo');
+const storyDim = storyScreen.querySelector('.story-dim');
+const storyRead = storyScreen.querySelector('.story-read');
+const storyBar = storyScreen.querySelector('.story-bar');
+const storyWhere = storyScreen.querySelector('.story-bar-where');
+const storyRail = storyScreen.querySelector('.story-rail');
+const railLabel = storyScreen.querySelector('.story-rail-label');
+const railBox = storyScreen.querySelector('.story-rail-box');
+const railList = storyScreen.querySelector('.story-rail-list');
+const pageHeader = document.querySelector('header');
+ 
+const storyParts = {
+  reports: { label: 'Reports', word: 'Record', chapters: [] },
+  stories: { label: 'Stories', word: 'Story', chapters: [] }
+};
+let storyPart = 'profile';
+let storyChapter = 0;
+let storyProgress = 0;
+let storyContext = null;
+function splitBlocks(text) {
+  const blocks = text.replace(/\r\n/g, '\n').trim().split(/\n\s*\n/);
+  return blocks.map((block) => block.trim());
+}
+ 
+function addInline(element, line) {
+  const pieces = line.split(/(▇+)/);
+  for (const piece of pieces) {
+    if (piece === '') {
+      continue;
+    }
+    if (piece.startsWith('▇')) {
+      const bar = document.createElement('span');
+      bar.className = 'redact';
+      bar.setAttribute('role', 'img');
+      bar.setAttribute('aria-label', 'redacted');
+      bar.textContent = piece;
+      element.append(bar);
+    } else {
+      element.append(piece);
+    }
+  }
+}
+ 
+function addLines(element, text) {
+  const lines = text.split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    if (i > 0) {
+      element.append(document.createElement('br'));
+    }
+    addInline(element, lines[i]);
+  }
+}
+function buildBlock(block) {
+  const lines = block.split('\n');
+  if (lines.every((line) => line.startsWith('>'))) {
+    const epigraph = document.createElement('p');
+    epigraph.className = 'story-epigraph';
+    addLines(epigraph, lines.map((line) => line.replace(/^>\s?/, '')).join('\n'));
+    return epigraph;
+  }
+  if (lines.every((line) => /^[a-z]\.\s/.test(line))) {
+    const list = document.createElement('ol');
+    list.className = 'story-list';
+    for (const line of lines) {
+      const item = document.createElement('li');
+      const mark = document.createElement('span');
+      mark.className = 'story-mark';
+      mark.textContent = line.slice(0, 2);
+      const text = document.createElement('span');
+      addInline(text, line.slice(2).trim());
+      item.append(mark, text);
+      list.append(item);
+    }
+    return list;
+  }
+  const paragraph = document.createElement('p');
+  if (/^▇+$/.test(block)) {
+    paragraph.className = 'story-blackout';
+  } else if (block.startsWith('*') && block.endsWith('*')) {
+    paragraph.className = 'story-note';
+    block = block.slice(1, -1);
+  } else if (/^["“]/.test(block)) {
+    paragraph.className = 'story-say';
+  }
+  addLines(paragraph, block);
+  return paragraph;
+}
+function buildStory(text, index, total) {
+  const blocks = splitBlocks(text);
+  const article = document.createElement('article');
+  article.className = 'story-chapter';
+  const head = document.createElement('div');
+  head.className = 'story-chapter-head story-reveal';
+  const num = document.createElement('p');
+  num.className = 'story-num';
+  num.textContent = twoDigits(index + 1);
+  const title = document.createElement('h3');
+  title.className = 'story-title';
+  title.textContent = blocks[0];
+  const count = document.createElement('p');
+  count.className = 'story-count';
+  count.textContent = `Story ${twoDigits(index + 1)} / ${twoDigits(total)}`;
+  head.append(num, title, count);
+  let first = 1;
+  if (blocks.length > 1 && blocks[1].startsWith('>')) {
+    head.append(buildBlock(blocks[1]));
+    first = 2;
+  }
+  article.append(head);
+  for (let i = first; i < blocks.length; i++) {
+    const element = buildBlock(blocks[i]);
+    element.classList.add('story-reveal');
+    article.append(element);
+  }
+  return { element: article, title: blocks[0] };
+}
+ 
+function buildRecord(text, index) {
+  const blocks = splitBlocks(text);
+  const lines = blocks[0].split('\n');
+  const article = document.createElement('article');
+  article.className = 'story-chapter story-record story-reveal';
+  const scan = document.createElement('span');
+  scan.className = 'record-scan';
+  const label = document.createElement('p');
+  label.className = 'record-label';
+  label.textContent = lines[0];
+  const meta = document.createElement('dl');
+  meta.className = 'record-meta';
+  let segment = twoDigits(index + 1);
+  for (const line of lines.slice(1)) {
+    const colon = line.indexOf(':');
+    const row = document.createElement('div');
+    const key = document.createElement('dt');
+    key.textContent = line.slice(0, colon + 1);
+    const value = document.createElement('dd');
+    addInline(value, line.slice(colon + 1).trim());
+    row.append(key, value);
+    meta.append(row);
+    if (key.textContent === 'Record Segment:') {
+      segment = value.textContent;
+    }
+  }
+  article.append(scan, label, meta);
+  for (let i = 1; i < blocks.length; i++) {
+    article.append(buildBlock(blocks[i]));
+  }
+  return { element: article, title: `Record ${segment}` };
+}
+function buildEnd() {
+  const end = document.createElement('div');
+  end.className = 'story-end story-reveal';
+  end.setAttribute('aria-hidden', 'true');
+  end.append(document.createElement('span'));
+  return end;
+}
+ 
+function buildNext(labelText, titleText, onClick) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'story-next story-reveal';
+  const text = document.createElement('span');
+  text.className = 'story-next-text';
+  const label = document.createElement('span');
+  label.className = 'story-next-label';
+  label.textContent = labelText;
+  const title = document.createElement('span');
+  title.className = 'story-next-title';
+  title.textContent = titleText;
+  text.append(label, title);
+  const arrow = document.createElement('span');
+  arrow.className = 'story-arrow';
+  arrow.setAttribute('aria-hidden', 'true');
+  const line = document.createElement('span');
+  line.className = 'arrow-line';
+  const head = document.createElement('span');
+  head.className = 'arrow-head';
+  arrow.append(line, head);
+  button.append(text, arrow);
+  button.addEventListener('click', onClick);
+  return button;
+}
+function fillToc(part) {
+  const list = storyScreen.querySelector(`.story-toc[data-part="${part}"]`);
+  const chapters = storyParts[part].chapters;
+  for (let i = 0; i < chapters.length; i++) {
+    const item = document.createElement('li');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'story-toc-item';
+    const num = document.createElement('span');
+    num.className = 'toc-num';
+    num.textContent = twoDigits(i + 1);
+    const title = document.createElement('span');
+    title.className = 'toc-title';
+    title.textContent = chapters[i].title;
+    button.append(num, title);
+    button.addEventListener('click', () => {
+      goToChapter(i);
+    });
+    item.append(button);
+    list.append(item);
+  }
+}
+ 
+async function loadStory() {
+  const response = await fetch('story.json');
+  const files = await response.json();
+  for (const part of ['reports', 'stories']) {
+    const box = storyScreen.querySelector(`.story-text[data-part="${part}"]`);
+    const chapters = storyParts[part].chapters;
+    for (let i = 0; i < files[part].length; i++) {
+      const fileResponse = await fetch(files[part][i]);
+      const text = await fileResponse.text();
+      if (part === 'stories') {
+        chapters.push(buildStory(text, i, files[part].length));
+      } else {
+        chapters.push(buildRecord(text, i));
+      }
+    }
+    for (let i = 0; i < chapters.length; i++) {
+      box.append(chapters[i].element);
+      if (part === 'reports') {
+        continue;
+      }
+      chapters[i].element.append(buildEnd());
+      if (i === chapters.length - 1) {
+        chapters[i].element.append(buildNext('End of stories', 'Back to profile', closeStory));
+      } else {
+        chapters[i].element.append(buildNext(`Next story · ${twoDigits(i + 2)}`, chapters[i + 1].title, () => {
+          goToChapter(i + 1);
+        }));
+      }
+    }
+    if (part === 'reports') {
+      box.append(buildNext('Next part', 'Stories', () => {
+        openStoryPart('stories', true);
+      }));
+    }
+    fillToc(part);
+  }
+}
+ 
+loadStory();
+function showWhere() {
+  const part = storyParts[storyPart];
+  storyWhere.textContent = `${part.word} ${twoDigits(storyChapter + 1)} / ${twoDigits(part.chapters.length)} · ${storyProgress}%`;
+}
+ 
+function setChapter(index) {
+  storyChapter = index;
+  const items = railList.querySelectorAll('.rail-item');
+  for (let i = 0; i < items.length; i++) {
+    if (i === index) {
+      items[i].setAttribute('aria-current', 'true');
+    } else {
+      items[i].removeAttribute('aria-current');
+    }
+  }
+  showWhere();
+}
+ 
+function fillRail(part) {
+  railLabel.textContent = storyParts[part].label;
+  railList.textContent = '';
+  const chapters = storyParts[part].chapters;
+  for (let i = 0; i < chapters.length; i++) {
+    const item = document.createElement('li');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'rail-item';
+    const num = document.createElement('span');
+    num.className = 'rail-num';
+    num.textContent = twoDigits(i + 1);
+    const title = document.createElement('span');
+    title.textContent = chapters[i].title;
+    button.append(num, title);
+    button.addEventListener('click', () => {
+      goToChapter(i);
+    });
+    item.append(button);
+    railList.append(item);
+  }
+  storyProgress = 0;
+  setChapter(0);
+}
+function barTop() {
+  return pageHeader.offsetHeight;
+}
+ 
+function readTop() {
+  return barTop() + storyBar.offsetHeight + 24;
+}
+ 
+function scrollStoryTo(target, offset) {
+  if (smoother === null) {
+    window.scrollTo(0, target.getBoundingClientRect().top + window.scrollY - offset);
+    return;
+  }
+  smoother.scrollTo(target, true, `top ${offset}px`);
+}
+ 
+function goToChapter(index) {
+  scrollStoryTo(storyParts[storyPart].chapters[index].element, readTop());
+}
+ 
+function setStoryTab(part) {
+  for (const tab of storyScreen.querySelectorAll('.story-tab, .story-bar-tab')) {
+    if (tab.dataset.tab === part) {
+      tab.setAttribute('aria-current', 'true');
+    } else {
+      tab.removeAttribute('aria-current');
+    }
+  }
+  for (const panel of storyScreen.querySelectorAll('.story-panel')) {
+    panel.hidden = panel.id !== `panel-${part}`;
+  }
+}
+ 
+function clearStoryReading() {
+  if (storyContext !== null) {
+    storyContext.revert();
+    storyContext = null;
+  }
+  for (const element of storyScreen.querySelectorAll('.is-seen')) {
+    element.classList.remove('is-seen');
+  }
+}
+function setupStoryReading() {
+  clearStoryReading();
+  const text = storyScreen.querySelector(`.story-text[data-part="${storyPart}"]`);
+  const chapters = storyParts[storyPart].chapters;
+  const railTop = () => readTop() + 16;
+ 
+  storyContext = gsap.context(() => {
+    ScrollTrigger.create({
+      trigger: storyBar,
+      start: () => `top ${barTop()}px`,
+      endTrigger: storyRead,
+      end: () => `bottom ${barTop() + storyBar.offsetHeight}px`,
+      pin: true,
+      pinSpacing: false,
+      toggleClass: 'is-pinned'
+    });
+ 
+    if (narrowScreen.matches === false) {
+      ScrollTrigger.create({
+        trigger: storyScreen,
+        start: 'top top',
+        end: 'bottom bottom',
+        pin: storyArt,
+        pinSpacing: false
+      });
+      ScrollTrigger.create({
+        trigger: storyRail,
+        start: () => `top ${railTop()}px`,
+        endTrigger: text,
+        end: () => `bottom ${railTop() + storyRail.offsetHeight}px`,
+        pin: true,
+        pinSpacing: false
+      });
+    }
+ 
+    gsap.timeline({
+      scrollTrigger: {
+        trigger: storyRead,
+        start: 'top bottom',
+        end: 'top 20%',
+        scrub: true
+      }
+    })
+      .fromTo(storyDim, { opacity: 0 }, { opacity: 0.72, ease: 'none' }, 0)
+      .fromTo(storyPhoto, { yPercent: 0 }, { yPercent: -6, ease: 'none' }, 0);
+ 
+    gsap.timeline({
+      scrollTrigger: {
+        trigger: text,
+        start: () => `top ${railTop()}px`,
+        end: 'bottom bottom',
+        scrub: reduceMotion ? true : 0.4,
+        invalidateOnRefresh: true,
+        onUpdate: (self) => {
+          const percent = Math.round(self.progress * 100);
+          if (percent !== storyProgress) {
+            storyProgress = percent;
+            showWhere();
+          }
+        }
+      }
+    })
+      .fromTo('.rail-fill', { scaleY: 0 }, { scaleY: 1, ease: 'none' }, 0)
+      .fromTo('.rail-tip', { y: 0 }, { y: () => railBox.offsetHeight - 11, ease: 'none' }, 0);
+ 
+    for (let i = 0; i < chapters.length; i++) {
+      ScrollTrigger.create({
+        trigger: chapters[i].element,
+        start: 'top 50%',
+        end: 'bottom 50%',
+        onToggle: (self) => {
+          if (self.isActive) {
+            setChapter(i);
+          }
+        }
+      });
+    }
+ 
+    const units = text.querySelectorAll('.story-reveal');
+    if (reduceMotion) {
+      for (const unit of units) {
+        unit.classList.add('is-seen');
+      }
+    } else {
+      gsap.set(units, { autoAlpha: 0, y: 14 });
+      ScrollTrigger.batch(units, {
+        start: 'top 88%',
+        once: true,
+        onEnter: (entered) => {
+          for (const unit of entered) {
+            unit.classList.add('is-seen');
+          }
+          gsap.to(entered, { autoAlpha: 1, y: 0, duration: 0.6, ease: 'power2.out', stagger: 0.08, overwrite: true });
+        }
+      });
+    }
+  }, storyScreen);
+  ScrollTrigger.refresh();
+}
+function openStoryPart(part, jump) {
+  if (part === 'profile') {
+    closeStory();
+    return;
+  }
+  if (part !== storyPart) {
+    storyPart = part;
+    setStoryTab(part);
+    for (const box of storyScreen.querySelectorAll('.story-text')) {
+      box.hidden = box.dataset.part !== part;
+    }
+    fillRail(part);
+    storyRead.hidden = false;
+    storyScreen.classList.add('is-open');
+    updatePaging();
+    setupStoryReading();
+  }
+  if (jump) {
+    scrollStoryTo(storyRead, barTop());
+  }
+}
+ 
+function closeStory() {
+  if (storyPart === 'profile') {
+    return;
+  }
+  const finish = () => {
+    clearStoryReading();
+    storyPart = 'profile';
+    setStoryTab('profile');
+    storyRead.hidden = true;
+    storyScreen.classList.remove('is-open');
+    updatePaging();
+    ScrollTrigger.refresh();
+  };
+  if (smoother === null) {
+    finish();
+    storyScreen.scrollIntoView();
+    return;
+  }
+  gsap.to(smoother, {
+    scrollTop: storyScreen.offsetTop,
+    duration: 0.8,
+    ease: 'power2.inOut',
+    overwrite: true,
+    onComplete: finish
+  });
+}
+ 
+for (const tab of storyScreen.querySelectorAll('.story-tab')) {
+  tab.addEventListener('click', () => {
+    openStoryPart(tab.dataset.tab, false);
+  });
+}
+ 
+for (const tab of storyScreen.querySelectorAll('.story-bar-tab')) {
+  tab.addEventListener('click', () => {
+    openStoryPart(tab.dataset.tab, true);
+  });
+}
 
 const bsBars = document.querySelector('.bs-bars');
 const bars = [];

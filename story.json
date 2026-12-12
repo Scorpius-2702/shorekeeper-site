@@ -1,0 +1,13 @@
+{
+  "reports": [
+    "story/report-01.txt",
+    "story/report-02.txt"
+  ],
+  "stories": [
+    "story/story-01.txt",
+    "story/story-02.txt",
+    "story/story-03.txt",
+    "story/story-04.txt",
+    "story/story-05.txt"
+  ]
+}

@@ -43,6 +43,11 @@
                     <button class = "music-play" type = "button">Play</button>
                     <span class = "music-now">No track</span>
                 </p>
+                <p class = "music-volume">
+                    <label class = "music-vol-label" for = "music-vol">Vol</label>
+                    <input class = "music-vol" id = "music-vol" type = "range" min = "0" max = "100" step = "1" value = "50">
+                    <output class = "music-vol-value" for = "music-vol">50</output>
+                </p>
             </div>
         </div>
         <audio class = "music" loop preload = "none"></audio>
@@ -142,23 +147,62 @@
 
         </section>
         <!--Stage 4: Replicate Story Site-->
-        <section id = "story" class = "screen">
-            <h2>Story</h2>
-            <section>
-                <h3>Basic Information</h3>
-                <ul>
-                    <li>Gender: Female</li>
-                    <li>Birthday: 27th February</li>
-                    <li>Birthplace: The Black Shores</li>
-                    <li>Affiliation: The Black Shores</li>
-                    <li>Release Date: September 29th, 2024</li>
-                </ul>
-            </section>
-            <section id = "about">
-                <h3>About Her</h3>
-                <p>The Shorekeeper of the Black Shores, a mysterious divine being governing the essence of aloofness, emerges in response to your summon. Having spent eons in guardianship, the first stirrings of emotion and desire awaken within her heart, fostering a firm determination to connect with the world — and with you.</p>
-            </section>
-        </section>
+        <section id = "story" class = "screen story">
+            <div class = "story-art" aria-hidden = "true">
+                <img src = "images/story-portrait.webp" alt = "" class = "story-photo">
+                <div class = "story-dim"></div>
+            </div>
+            <div class = "story-head">
+                <h2 class = "story-name">The Shorekeeper</h2>
+                <p class = "story-alias">The Second Instance</p>
+                <p class = "story-tags"><span>Spectro</span><span>Rectifier</span><span>5-Star Resonator</span></p>
+                <div class = "story-tabs">
+                    <button class = "story-tab" type = "button" aria-controls = "panel-profile" aria-current = "true" data-tab = "profile">Profile</button>
+                    <button class = "story-tab" type = "button" aria-controls = "panel-reports" data-tab = "reports">Reports</button>
+                    <button class = "story-tab" type = "button" aria-controls = "panel-stories" data-tab = "stories">Stories</button>
+                </div>
+                <div class = "story-panel" id = "panel-profile">
+                    <dl class = "story-facts">
+                        <div><dt>Birthday</dt><dd>27th February</dd></div>
+                        <div><dt>Birthplace</dt><dd>The Black Shores</dd></div>
+                        <div><dt>Affiliation</dt><dd>The Black Shores</dd></div>
+                        <div><dt>Release Date</dt><dd>September 29th, 2024</dd></div>
+                    </dl>
+                    <p class = "story-quote">“…a firm determination to connect with the world — and with you.”</p>
+                    <p class = "story-about">The Shorekeeper of the Black Shores, a mysterious divine being governing the essence of aloofness, emerges in response to your summon. Having spent eons in guardianship, the first stirrings of emotion and desire awaken within her heart, fostering a firm determination to connect with the world — and with you.</p>
+                </div>
+                <div class = "story-panel" id = "panel-reports" hidden>
+                    <ol class = "story-toc" data-part = "reports"></ol>
+                    <p class = "story-cue"><span class = "cue-line"></span>Scroll to read</p>
+                </div>
+                <div class = "story-panel" id = "panel-stories" hidden>
+                    <ol class = "story-toc" data-part = "stories"></ol>
+                    <p class = "story-cue"><span class = "cue-line"></span>Scroll to read</p>
+                </div>
+            </div>
+            <div class = "story-read" hidden>
+                <div class = "story-bar">
+                    <span class = "story-bar-name">The Shorekeeper</span>
+                    <span class = "story-bar-tabs">
+                        <button class = "story-bar-tab" type = "button" data-tab = "profile">Profile</button>
+                        <button class = "story-bar-tab" type = "button" data-tab = "reports">Reports</button>
+                        <button class = "story-bar-tab" type = "button" data-tab = "stories">Stories</button>
+                    </span>
+                    <span class = "story-bar-where"></span>
+                </div>
+                <div class = "story-body">
+                    <aside class = "story-rail">
+                        <p class = "story-rail-label"></p>
+                        <div class = "story-rail-box">
+                            <span class = "rail-line"></span>
+                            <span class = "rail-fill"></span>
+                            <span class = "rail-tip"></span>
+                            <ol class = "story-rail-list"></ol>
+                        </div>
+                    </aside>
+                    <div class = "story-text" data-part = "reports"></div>
+                    <div class = "story-text" data-part = "stories"></div>
+                </div>
   
                 <!--Stage 5: Black Shores archive-->
         <section id = "black-shores" class = "screen black-shores">
