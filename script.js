@@ -1665,9 +1665,12 @@ function leaveStory(step) {
 
 const storyGate = storyScreen.querySelector('.story-gate');
 const gateNeed = 160;
+const gateHold = 2000;
 let gatePush = 0;
 let gateReady = false;
 let gateTimer = null;
+let gateSince = 0;
+let wheelTime = 0;
 
 function setGate(push) {
   gatePush = push;
@@ -1677,6 +1680,7 @@ function setGate(push) {
 function clearGate() {
   clearTimeout(gateTimer);
   gateReady = false;
+  gateSince = 0;
   setGate(0);
   storyScreen.classList.remove('is-gated');
 }
@@ -1690,6 +1694,9 @@ function holdAtEnd(event) {
     clearGate();
     return;
   }
+  const now = performance.now();
+  const fresh = now - wheelTime > 250;
+  wheelTime = now;
   const y = window.scrollY;
   const last = storyScreen.offsetTop + storyScreen.offsetHeight - window.innerHeight;
   if (y + delta < last - 1) {
@@ -1698,12 +1705,16 @@ function holdAtEnd(event) {
   event.preventDefault();
   clearTimeout(gateTimer);
   gateTimer = setTimeout(() => {
-    gateReady = true;
     setGate(0);
   }, 250);
   storyScreen.classList.add('is-gated');
-  if (y < last - 1) {
+  if (y < last - 1 || gateSince === 0) {
+    gateSince = now;
     gateReady = false;
+  } else if (fresh) {
+    gateReady = now - gateSince >= gateHold;
+  }
+  if (y < last - 1) {
     smoother.scrollTo(last, true);
     return;
   }
@@ -1716,7 +1727,18 @@ function holdAtEnd(event) {
   }
 }
 
+function keepAtEnd() {
+  if (gateSince === 0 || screenTimeline !== null || performance.now() - wheelTime > 300) {
+    return;
+  }
+  const last = storyScreen.offsetTop + storyScreen.offsetHeight - window.innerHeight;
+  if (window.scrollY > last) {
+    smoother.scrollTo(last, true);
+  }
+}
+
 window.addEventListener('wheel', holdAtEnd, { passive: false });
+window.addEventListener('scroll', keepAtEnd, { capture: true });
 
 for (const tab of storyScreen.querySelectorAll('.story-tab')) {
   tab.addEventListener('click', () => {
