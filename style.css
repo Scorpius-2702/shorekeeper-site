@@ -1985,6 +1985,49 @@ figcaption {
   }
 }
 
+.bs-space {
+  display: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+@media (min-width: 1001px) {
+  .black-shores.has-space .bs-space {
+    display: block;
+  }
+
+  .black-shores.has-space .bs-orbits {
+    display: none;
+  }
+
+  .black-shores.has-space .bs-world {
+    transform: none;
+  }
+
+  .black-shores.has-space .tape {
+    left: calc(50% + var(--planet-x));
+    top: calc(50% + var(--planet-y));
+    width: var(--planet-size);
+    height: var(--planet-size);
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    transition: none;
+  }
+
+  .black-shores.has-space .tape-face {
+    visibility: hidden;
+    transform: none;
+  }
+
+  .black-shores.has-space .tape:focus-visible {
+    outline: 2px solid var(--color-text);
+    outline-offset: 4px;
+  }
+}
+
 .black-shores.is-open .bs-bars {
   --bar-h: 3.5rem;
   justify-self: center;
