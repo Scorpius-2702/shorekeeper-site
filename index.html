@@ -4,10 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Shorekeeper</title>
+    <meta name = "description" content = "A fan-made site about the Shorekeeper from Wuthering Waves.">
     <link rel = "preconnect" href = "https://fonts.googleapis.com">
     <link rel = "preconnect" href = "https://fonts.gstatic.com" crossorigin>
     <link href = "https://fonts.googleapis.com/css2?family=Barlow:wght@400;700&family=Barlow+Condensed:wght@700&display=swap" rel="stylesheet">
     <link rel = "stylesheet" href = "style.css">
+    <link rel = "icon" href = "images/favicon.png" type = "image/png">
+    <script type = "importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"}}</script>
     <script src = "https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js" defer></script>
     <script src = "https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/MotionPathPlugin.min.js" defer></script>
     <script src = "https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrollTrigger.min.js" defer></script>
@@ -18,7 +21,11 @@
 <body>
     <header>
         <a href = "#home" class = "logo">Shorekeeper</a>
-        <nav>
+        <button class = "menu-toggle" type = "button" aria-expanded = "false" aria-controls = "site-nav">
+            <span class = "menu-lines" aria-hidden = "true"><span></span><span></span><span></span></span>
+            <span class = "menu-label">Menu</span>
+        </button>
+        <nav id = "site-nav">
             <ul>
                 <li><a href = "#home">Home</a></li>
                 <li><a href = "#gallery">Gallery</a></li>
@@ -58,7 +65,10 @@
     <main>
         <!-- Stage 1: Replicate Kuro Games home menu -->
         <section id = "home" class = "screen">
-            <img src="images/54.webp" alt="Shorekeeper" class = "home-art">
+            <picture>
+                <source media = "(max-aspect-ratio: 3/4)" srcset = "images/54-portrait.webp">
+                <img src="images/54.webp" alt="Shorekeeper" class = "home-art" fetchpriority = "high">
+            </picture>
             <div class = "home-shade"></div>
             <div class = "home-caption">
                 <p class = "tagline">Welcome home, Shorekeeper</p>
@@ -82,10 +92,10 @@
                 </div>
                 <div class="gallery-carousel">
                     <div class="gallery-track">
-                        <img src="images/30.webp" alt="Shorekeeper splash art" class="gallery-slide" draggable="false">
-                        <img src="images/gallery-2.webp" alt="Shorekeeper character trailer" class="gallery-slide" draggable="false">
-                        <img src="images/gallery-3.webp" alt="Shorekeeper birthday art" class="gallery-slide" draggable="false">
-                        <img src = "images/gallery-4.webp" alt = "Shorekeeper Animation Art" class = "gallery-slide" draggable="false">
+                        <img src="images/30.webp" srcset = "images/30-800.webp 800w, images/30-1200.webp 1200w, images/30.webp 1700w" sizes = "(max-width: 1000px) 90vw, 43vw" alt="Shorekeeper splash art" class="gallery-slide" fetchpriority = "low" draggable="false">
+                        <img src="images/gallery-2.webp" srcset = "images/gallery-2-800.webp 800w, images/gallery-2.webp 1300w" sizes = "(max-width: 1000px) 90vw, 43vw" alt="Shorekeeper character trailer" class="gallery-slide" fetchpriority = "low" draggable="false">
+                        <img src="images/gallery-3.webp" srcset = "images/gallery-3-800.webp 800w, images/gallery-3-1200.webp 1200w, images/gallery-3.webp 2400w" sizes = "(max-width: 1000px) 90vw, 43vw" alt="Shorekeeper birthday art" class="gallery-slide" fetchpriority = "low" draggable="false">
+                        <img src = "images/gallery-4.webp" srcset = "images/gallery-4-800.webp 800w, images/gallery-4.webp 1300w" sizes = "(max-width: 1000px) 90vw, 43vw" alt = "Shorekeeper Animation Art" class = "gallery-slide" fetchpriority = "low" draggable="false">
                 </div>
                 <button class="carousel-button carousel-prev" type="button" aria-label="Previous image">
                     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"></path></svg>
@@ -99,7 +109,7 @@
         </section>
         <!--Stage 3: Replicate Skills page-->
         <section id = "skills" class = "screen skills">
-            <img src ="images/14.jpg" alt = "" class = "skill-backdrop">
+            <img src ="images/14.jpg" alt = "" class = "skill-backdrop" loading = "lazy">
             <video class = "skill-video" muted loop playsinline preload="none"></video> 
             <canvas class = "skill-still"></canvas>
             <div class = "skill-shade"></div>
@@ -149,7 +159,7 @@
         <!--Stage 4: Replicate Story Site-->
         <section id = "story" class = "screen story">
             <div class = "story-art" aria-hidden = "true">
-                <img src = "images/story-portrait.jpg" alt = "" class = "story-photo">
+                <img src = "images/story-portrait.jpg" srcset = "images/story-portrait-800.webp 800w, images/story-portrait-1200.webp 1200w, images/story-portrait.jpg 1472w" sizes = "(max-width: 1000px) 100vw, 55vw" alt = "" class = "story-photo" fetchpriority = "low">
                 <div class = "story-veil"></div>
                 <div class = "story-dim"></div>
             </div>

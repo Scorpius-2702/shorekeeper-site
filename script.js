@@ -2049,6 +2049,7 @@ function drift(time) {
   bsStage.style.setProperty('--tilt-x', `${tilt.x.toFixed(3)}deg`);
   bsStage.style.setProperty('--tilt-y', `${tilt.y.toFixed(3)}deg`);
   renderSpace(seconds);
+  aimSpace();
   if (hudTape !== null) {
     placeHud();
   }
@@ -2966,7 +2967,9 @@ function buildPlanet(entry, tape, orbit, phase) {
     axis.add(ring);
   }
 
-  return { group, ball, surface, band, tape, orbit, phase, radius: style.radius, spin: style.spin, glow: maps.light === null ? 0 : 0.7, lift: 0, dim: 1 };
+  const spark = maps.light === null ? null : new THREE.MeshBasicMaterial({ map: maps.light });
+
+  return { group, ball, surface, band, spark, tape, orbit, phase, radius: style.radius, spin: style.spin, glow: maps.light === null ? 0 : 0.7, lift: 0, dim: 1 };
 }
 
 function buildSpace() {
@@ -2993,9 +2996,9 @@ function buildSpace() {
   core.shadow.camera.far = 12;
   core.shadow.bias = -0.002;
   core.shadow.normalBias = 0.01;
-  const emblemFill = new THREE.AmbientLight(0x8a9ac0, 0.55);
+  const emblemFill = new THREE.AmbientLight(0x8a9ac0, 0.7);
   emblemFill.layers.set(1);
-  const emblemKey = new THREE.DirectionalLight(0xfff1d6, 1.35);
+  const emblemKey = new THREE.DirectionalLight(0xfff1d6, 1.6);
   emblemKey.position.set(5, 9, 10);
   emblemKey.layers.set(1);
   scene.add(shade, core, emblemFill, emblemKey);
@@ -3035,8 +3038,14 @@ function buildSpace() {
     angle: 0,
     speed: 1,
     clock: 0,
-    inView: true
+    inView: true,
+    ray: new THREE.Raycaster(),
+    pointer: new THREE.Vector2(),
+    aim: null,
+    aimTape: null,
+    glow: buildGlow()
   };
+  built.ray.layers.enableAll();
   new ResizeObserver(() => {
     fitSpace();
     renderSpace(driftClock / 1000);
@@ -3056,6 +3065,12 @@ function fitSpace() {
   space.width = width;
   space.height = height;
   space.renderer.setSize(width, height, false);
+  if (space.glow !== null) {
+    const size = space.renderer.getDrawingBufferSize(space.glow.size);
+    space.glow.base.setSize(size.x, size.y);
+    space.glow.source.setSize(size.x, size.y);
+    space.glow.bloom.setSize(size.x, size.y);
+  }
   const camera = space.camera;
   camera.aspect = width / height;
   camera.clearViewOffset();
@@ -3148,12 +3163,16 @@ function renderSpace(seconds) {
     planet.tape.style.setProperty('--planet-size', `${size.toFixed(1)}px`);
   }
 
+  space.renderer.setRenderTarget(space.glow === null ? null : space.glow.base);
   space.renderer.clear();
   camera.layers.set(1);
   space.renderer.render(space.scene, camera);
   space.renderer.shadowMap.needsUpdate = true;
   camera.layers.set(0);
   space.renderer.render(space.scene, camera);
+  if (space.glow !== null) {
+    renderGlow();
+  }
 }
 
 function clearSpace() {
@@ -3171,8 +3190,13 @@ function clearSpace() {
         part.material.dispose();
       }
     });
+    if (planet.spark !== null) {
+      planet.spark.dispose();
+    }
   }
   space.planets = [];
+  space.aimTape = null;
+  bsStage.classList.remove('is-pointing');
 }
 
 function fillSpace(sector) {
@@ -3222,20 +3246,194 @@ function refreshWorld() {
   fillWorld(sectorData[currentSector]);
 }
 
-narrowScreen.addEventListener('change', refreshWorld);
-
-window.addEventListener('load', () => {
-  if (narrowScreen.matches === false) {
-    whenIdle(warmPlanets);
+function buildGlow() {
+  if (glowKit === null) {
+    return null;
   }
-  import('https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js')
+  const base = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+  const source = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
+  const blend = new glowKit.FullScreenQuad(new THREE.ShaderMaterial({
+    uniforms: {
+      tBase: { value: base.texture },
+      tGlow: { value: source.texture }
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = vec4(position.xy, 0.0, 1.0);
+      }`,
+    fragmentShader: `
+      uniform sampler2D tBase;
+      uniform sampler2D tGlow;
+      varying vec2 vUv;
+      vec3 toScreen(vec3 color) {
+        color = max(color, vec3(0.0));
+        return mix(color * 12.92, 1.055 * pow(color, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), color));
+      }
+      void main() {
+        vec4 base = texture2D(tBase, vUv);
+        vec3 plain = base.a > 0.0001 ? base.rgb / base.a : vec3(0.0);
+        vec3 color = toScreen(plain) * base.a + toScreen(texture2D(tGlow, vUv).rgb);
+        gl_FragColor = vec4(color, base.a);
+      }`
+  }));
+  return {
+    base,
+    source,
+    blend,
+    bloom: new glowKit.UnrealBloomPass(new THREE.Vector2(1, 1), 1.6, 0.6, 0),
+    dark: new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.DoubleSide }),
+    size: new THREE.Vector2()
+  };
+}
+
+function renderGlow() {
+  const glow = space.glow;
+  const renderer = space.renderer;
+  const swaps = [];
+  space.scene.traverse((part) => {
+    if (part.isMesh) {
+      swaps.push([part, part.material]);
+      part.material = glow.dark;
+    }
+  });
+  for (const planet of space.planets) {
+    if (planet.spark !== null) {
+      planet.spark.color.setScalar(planet.surface.emissiveIntensity * 1.4);
+      planet.ball.material = planet.spark;
+    }
+  }
+  space.camera.layers.enableAll();
+  renderer.setRenderTarget(glow.source);
+  renderer.setClearColor(0x000000, 1);
+  renderer.clear();
+  renderer.render(space.scene, space.camera);
+  renderer.setClearColor(0x000000, 0);
+  space.camera.layers.set(0);
+  for (const [part, material] of swaps) {
+    part.material = material;
+  }
+  glow.bloom.render(renderer, null, glow.source, 0, false);
+  renderer.setRenderTarget(null);
+  renderer.clear();
+  glow.blend.render(renderer);
+}
+
+function pickPlanet(point) {
+  const box = bsSpace.getBoundingClientRect();
+  space.pointer.set((point.x - box.left) / box.width * 2 - 1, -(point.y - box.top) / box.height * 2 + 1);
+  space.ray.setFromCamera(space.pointer, space.camera);
+  const targets = [space.emblem];
+  for (const planet of space.planets) {
+    targets.push(planet.group);
+  }
+  const hits = space.ray.intersectObjects(targets, true);
+  if (hits.length === 0) {
+    return null;
+  }
+  let part = hits[0].object;
+  while (part.parent !== space.scene) {
+    part = part.parent;
+  }
+  return space.planets.find((planet) => planet.group === part) ?? null;
+}
+
+function aimSpace() {
+  if (space === null || space.aim === null || readerTape !== null || bsHud.classList.contains('is-expanding') || !bsSection.classList.contains('has-space') || narrowScreen.matches) {
+    return;
+  }
+  const planet = pickPlanet(space.aim);
+  const tape = planet === null ? null : planet.tape;
+  bsStage.classList.toggle('is-pointing', tape !== null);
+  if (tape === space.aimTape) {
+    return;
+  }
+  if (space.aimTape !== null) {
+    space.aimTape.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }));
+  }
+  space.aimTape = tape;
+  if (tape !== null) {
+    tape.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
+  }
+}
+
+bsStage.addEventListener('pointermove', (event) => {
+  if (event.pointerType !== 'mouse' || space === null) {
+    return;
+  }
+  space.aim = { x: event.clientX, y: event.clientY };
+  aimSpace();
+});
+
+bsStage.addEventListener('pointerleave', () => {
+  if (space === null) {
+    return;
+  }
+  space.aim = null;
+  bsStage.classList.remove('is-pointing');
+  if (space.aimTape !== null) {
+    const tape = space.aimTape;
+    space.aimTape = null;
+    tape.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }));
+  }
+});
+
+bsStage.addEventListener('click', (event) => {
+  if (space === null || readerTape !== null || !bsSection.classList.contains('has-space') || narrowScreen.matches || event.target.closest('.tape, .bs-reader') !== null) {
+    return;
+  }
+  const planet = pickPlanet({ x: event.clientX, y: event.clientY });
+  if (planet !== null) {
+    space.aimTape = null;
+    bsStage.classList.remove('is-pointing');
+    planet.tape.click();
+  }
+});
+
+let threeLoading = null;
+let glowKit = null;
+
+function loadGlow() {
+  const addons = 'https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/postprocessing/';
+  return Promise.all([import(addons + 'UnrealBloomPass.js'), import(addons + 'Pass.js')])
+    .then(([bloom, pass]) => {
+      glowKit = { UnrealBloomPass: bloom.UnrealBloomPass, FullScreenQuad: pass.FullScreenQuad };
+    })
+    .catch((error) => {
+      console.warn('Bloom did not load, Black Shores shows the planets without glow', error);
+    });
+}
+
+function loadThree() {
+  if (threeLoading !== null) {
+    return;
+  }
+  threeLoading = import('https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js')
     .then((module) => {
       THREE = module;
+      return loadGlow();
+    })
+    .then(() => {
       refreshWorld();
     })
     .catch((error) => {
       console.warn('three.js did not load, Black Shores keeps the CSS tapes', error);
     });
+}
+
+narrowScreen.addEventListener('change', () => {
+  refreshWorld();
+  if (narrowScreen.matches === false) {
+    loadThree();
+  }
+});
+
+window.addEventListener('load', () => {
+  if (narrowScreen.matches === false) {
+    whenIdle(warmPlanets);
+    loadThree();
+  }
 });
 
 const homeArt = document.querySelector('.home-art');
@@ -3244,23 +3442,24 @@ const homeIntro = gsap.timeline({
   defaults: {duration: 0.7, ease: 'power2.out'}
 });
 
+const homeArtIn = reduceMotion
+  ? gsap.from(homeArt, { autoAlpha: 0, duration: 0.15, paused: true })
+  : gsap.from(homeArt, { autoAlpha: 0, scale: 1.08, duration: 1.6, ease: 'power2.out', paused: true });
+
 if (reduceMotion) {
-  homeIntro.from('.home-art, .home-caption >*, .scroll-cue', { autoAlpha: 0, duration: 0.15}) ;
+  homeIntro.from('.home-caption >*, .scroll-cue', { autoAlpha: 0, duration: 0.15}) ;
 } else {
   homeIntro
-    .from(homeArt, {autoAlpha: 0, scale: 1.08, duration: 1.6})
     .from('.home-caption .tagline', { autoAlpha: 0, x: 24, filter: 'blur(12px)' }, 0)
     .from('.home-caption h1', { autoAlpha: 0, x: -24, filter: 'blur(12px)', letterSpacing: '0.3rem' }, '<0.08')
     .from('.home-line', { autoAlpha: 0, x: 24, filter: 'blur(12px)' }, '<0.08')
     .from('.scroll-cue', { autoAlpha: 0, x: 24, filter: 'blur(12px)' }, '<0.16');
 }
  
+homeIntro.play();
 homeArt.decode().finally(() => {
-  homeIntro.play();
+  homeArtIn.play();
 });
-setTimeout(() => {
-  homeIntro.play();
-}, 1500);
 
 gsap.registerPlugin(MotionPathPlugin, ScrollTrigger, SplitText, ScrollSmoother);
  
@@ -3295,3 +3494,45 @@ if (reduceMotion === false) {
   }
 
 }
+
+const menuToggle = document.querySelector('.menu-toggle');
+const menuLabel = menuToggle.querySelector('.menu-label');
+const pageWrapper = document.querySelector('#smooth-wrapper');
+const phoneScreen = window.matchMedia('(max-width: 600px)');
+
+function setMenu(open) {
+  if (pageHeader.classList.contains('menu-open') === open) {
+    return;
+  }
+  pageHeader.classList.toggle('menu-open', open);
+  menuToggle.setAttribute('aria-expanded', String(open));
+  menuLabel.textContent = open ? 'Close' : 'Menu';
+  pageWrapper.inert = open;
+  if (smoother !== null) {
+    smoother.paused(open);
+  } else {
+    document.body.style.overflow = open ? 'hidden' : '';
+  }
+}
+
+menuToggle.addEventListener('click', () => {
+  setMenu(menuToggle.getAttribute('aria-expanded') === 'false');
+});
+
+pageHeader.addEventListener('click', (event) => {
+  if (event.target.closest('a') !== null) {
+    setMenu(false);
+  }
+}, true);
+
+pageHeader.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && pageHeader.classList.contains('menu-open')) {
+    event.stopPropagation();
+    setMenu(false);
+    menuToggle.focus();
+  }
+});
+
+phoneScreen.addEventListener('change', () => {
+  setMenu(false);
+});
