@@ -110,10 +110,11 @@ function goToScreen(index, from = nearestScreen(), done = null) {
     return;
   }
   const target = screens[index];
+  const top = target.classList.contains('is-open') ? target.offsetTop - parseFloat(headerSpace) : target.offsetTop;
   const lower = screens[Math.max(from, index)];
   const shade = index > from ? horizonDeep : horizonDusk;
   history.replaceState(null, '', '#' + target.id);
-  gsap.set(horizon, { top: lower.offsetTop });
+  gsap.set(horizon, { y: lower.offsetTop });
   gsap.set([horizonDusk, horizonDeep], { opacity: 0 });
   screenTimeline = gsap.timeline({
     onComplete: () => {
@@ -124,11 +125,11 @@ function goToScreen(index, from = nearestScreen(), done = null) {
     }
   });
   screenTimeline
-    .to(smoother, { scrollTop: target.offsetTop, duration: 0.7, ease: 'power2.inOut' }, 0)
-    .fromTo(horizon, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.15 }, 0)
+    .to(smoother, { scrollTop: top, duration: 0.7, ease: 'power2.inOut' }, 0)
+    .fromTo(horizon, { opacity: 0 }, { opacity: 1, duration: 0.15 }, 0)
     .fromTo(shade, { opacity: 1 }, { opacity: 0, duration: 0.7, ease: 'power2.inOut' }, 0)
     .fromTo(horizonLine, { scaleX: 0.12, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 0.34, ease: 'power2.out' }, 0)
-    .to(horizon, { autoAlpha: 0, duration: 0.3, ease: 'power1.in' }, 0.42);
+    .to(horizon, { opacity: 0, duration: 0.3, ease: 'power1.in' }, 0.42);
 }
 
 function wheelPage(step) {
@@ -139,21 +140,38 @@ function wheelPage(step) {
   }
 }
  
+let lastWheel = 0;
+
+window.addEventListener('wheel', () => {
+  lastWheel = performance.now();
+}, { passive: true });
+
+function openInView(screen) {
+  if (screen.classList.contains('is-open') === false) {
+    return false;
+  }
+  const box = screen.getBoundingClientRect();
+  return box.bottom > 0 && box.top < window.innerHeight;
+}
+
 function updatePaging() {
   if (pager === null) {
     return;
   }
-  const busy = skillsScreen.classList.contains('is-open') || bsSection.classList.contains('is-open') || storyScreen.classList.contains('is-open');
+  const busy = openInView(skillsScreen) || openInView(bsSection) || openInView(storyScreen);
   let fits = true;
   for (const screen of screens) {
-    if (screen.offsetHeight > window.innerHeight + 1) {
+    if (screen.classList.contains('is-open') === false && screen.offsetHeight > window.innerHeight + 1) {
       fits = false;
     }
   }
   if (busy || fits === false) {
     pager.disable();
-  } else {
+  } else if (pager.isEnabled === false) {
     pager.enable();
+    if (performance.now() - lastWheel < 250) {
+      wheelReady = false;
+    }
   }
 }
  
@@ -210,7 +228,45 @@ function buildCard(skill, index) {
   card.addEventListener('click', () => {
     openSkill(index);
   });
+  card.addEventListener('pointerenter', () => {
+    queuePreview(index);
+  });
+  card.addEventListener('focusin', () => {
+    queuePreview(index);
+  });
   return card;
+}
+
+let previewIndex = -1;
+let previewTimer = 0;
+
+function heroText(skill) {
+  document.querySelector('.skill-type').textContent = skill.type;
+  document.querySelector('.skill-name').textContent = skill.name;
+  const short = document.querySelector('.skill-short');
+  if (skill.moves[0].short !== '') {
+    short.textContent = skill.moves[0].short;
+  } else {
+    short.textContent = skill.short;
+  }
+}
+
+function queuePreview(index) {
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(() => {
+    previewSkill(index);
+  }, 100);
+}
+
+function previewSkill(index) {
+  if (index === previewIndex || skillsScreen.classList.contains('is-open') || narrowScreen.matches) {
+    return;
+  }
+  previewIndex = index;
+  leaveHero(() => {
+    heroText(skillData[index]);
+    revealHero();
+  });
 }
 
 let readingTriggers = [];
@@ -258,7 +314,7 @@ let heroTimeline = null;
  
 function clearHero() {
   if (heroTimeline !== null) {
-    heroTimeline.kill();
+    heroTimeline.revert();
     heroTimeline = null;
   }
   for (const split of heroSplits) {
@@ -293,6 +349,23 @@ function revealHero() {
   }
 }
  
+function moveHero(before) {
+  clearHero();
+  if (reduceMotion) {
+    return;
+  }
+  const after = document.querySelector('.skill-hero').getBoundingClientRect();
+  heroTimeline = gsap.timeline({ onComplete: clearHero });
+  heroTimeline
+    .from('.skill-type, .skill-name, .skill-short', {
+      x: before.left - after.left,
+      y: before.top - after.top,
+      duration: 0.7,
+      ease: 'power3.inOut'
+    }, 0)
+    .from('.skill-controls', { autoAlpha: 0, duration: 0.4 }, 0.4);
+}
+
 function leaveHero(done) {
   clearHero();
   if (reduceMotion || window.SplitText === undefined) {
@@ -368,6 +441,9 @@ function showSkill(skill) {
  
 function openSkill(index) {
   const wasOpen = skillsScreen.classList.contains('is-open');
+  const before = document.querySelector('.skill-hero').getBoundingClientRect();
+  const previewed = before.height > 0 && index === previewIndex;
+  clearTimeout(previewTimer);
   for (let i = 0; i < cards.length; i++) {
     cards[i].classList.toggle('is-active', i === index);
     const button = cards[i].querySelector('.card-button');
@@ -378,13 +454,18 @@ function openSkill(index) {
     }
   }
   skillsScreen.classList.add('is-open');
+  previewIndex = index;
   if (wasOpen === false) {
     showSkill(skillData[index]);
     updatePaging();
     scrollToScreen(skillsScreen);
     setupReading();
     setupDepth();
-    revealHero();
+    if (previewed) {
+      moveHero(before);
+    } else {
+      revealHero();
+    }
     return;
   }
   leaveHero(() => {
@@ -701,6 +782,10 @@ async function loadSkills() {
     const card = buildCard(skillData[i], i);
     cardList.append(card);
     cards.push(card);
+  }
+  if (skillData.length > 0) {
+    previewIndex = 0;
+    heroText(skillData[0]);
   }
   console.log(`Loaded ${skillData.length} skills from skills.json`);
 
@@ -2235,6 +2320,23 @@ function showTrack(index) {
     p.textContent = paragraph;
     readerText.append(p);
   }
+  if (index < readerEntry.sections.length - 1) {
+    const next = document.createElement('button');
+    next.className = 'track-next';
+    next.type = 'button';
+    const label = document.createElement('span');
+    label.className = 'track-next-label';
+    label.textContent = `Next · ${twoDigits(index + 2)}`;
+    const name = document.createElement('span');
+    name.textContent = readerEntry.sections[index + 1].title;
+    next.append(label, name);
+    next.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>');
+    next.addEventListener('click', () => {
+      showTrack(index + 1);
+      readerTracks.querySelectorAll('.track')[index + 1].focus();
+    });
+    readerText.append(next);
+  }
   const buttons = readerTracks.querySelectorAll('.track');
   for (let i = 0; i < buttons.length; i++) {
     if (i === index) {
@@ -2244,22 +2346,56 @@ function showTrack(index) {
     }
   }
   readerBody.scrollTop = 0;
+  markRead();
 }
+
+function markRead() {
+  const room = readerBody.scrollHeight - readerBody.clientHeight;
+  let read = 1;
+  if (room > 0) {
+    read = readerBody.scrollTop / room;
+  }
+  readerTracks.style.setProperty('--track-read', read.toFixed(3));
+}
+
+readerBody.addEventListener('scroll', markRead, { passive: true });
+
+function fitReader() {
+  if (narrowScreen.matches) {
+    bsStage.style.removeProperty('--reader-lift');
+    bsStage.style.removeProperty('--reader-drop');
+    return;
+  }
+  const bsClose = document.querySelector('.bs-close');
+  const lift = bsStage.offsetTop - bsClose.offsetTop - bsClose.offsetHeight - 16;
+  const drop = window.innerHeight - parseFloat(headerSpace) - 20 - bsStage.offsetTop - bsStage.offsetHeight;
+  bsStage.style.setProperty('--reader-lift', `${Math.max(0, lift)}px`);
+  bsStage.style.setProperty('--reader-drop', `${Math.max(0, drop)}px`);
+}
+
+window.addEventListener('resize', () => {
+  if (readerTape !== null) {
+    fitReader();
+  }
+});
 
 function expandHud(tape, entry, sector) {
   if (hudTape !== tape) {
     showHud(tape, entry, sector);
   }
+  const lift = parseFloat(bsStage.style.getPropertyValue('--reader-lift')) || 0;
+  const drop = parseFloat(bsStage.style.getPropertyValue('--reader-drop')) || 0;
   hudFrame.getBoundingClientRect();
   bsHud.classList.add('is-expanding');
   hudFrame.style.left = '0px';
-  hudFrame.style.top = '0px';
+  hudFrame.style.top = `${-lift}px`;
   hudFrame.style.width = `${bsStage.clientWidth}px`;
-  hudFrame.style.height = `${bsStage.clientHeight}px`;
+  hudFrame.style.height = `${bsStage.clientHeight + lift + drop}px`;
 }
  
 function showReader() {
   bsReader.hidden = false;
+  markRead();
   scramble(readerTitle, readerEntry.name);
   bsReader.focus();
 }
@@ -2303,7 +2439,9 @@ function openReader(tape, entry, sector) {
     num.textContent = twoDigits(i + 1);
     const name = document.createElement('span');
     name.textContent = entry.sections[i].title;
-    button.append(num, name);
+    const fill = document.createElement('span');
+    fill.className = 'track-fill';
+    button.append(num, name, fill);
     button.addEventListener('click', () => {
       showTrack(i);
     });
@@ -2320,6 +2458,7 @@ function openReader(tape, entry, sector) {
  
   bsWorld.inert = true;
   bsSection.classList.add('is-reading');
+  fitReader();
   if (reduceMotion || narrowScreen.matches) {
     hideHud();
     showReader();
@@ -3468,6 +3607,9 @@ if (reduceMotion === false) {
     smooth: 1,
     onUpdate: () => {
       updateCurrentLink();
+      if (document.querySelector('.screen.is-open') !== null) {
+        updatePaging();
+      }
       smoothContent.classList.add('is-scrolling');
       clearTimeout(scrollTimer);
       scrollTimer = setTimeout(() => {
@@ -3536,3 +3678,80 @@ pageHeader.addEventListener('keydown', (event) => {
 phoneScreen.addEventListener('change', () => {
   setMenu(false);
 });
+
+const endQuote = document.querySelector('.end-quote p');
+const quoteLines = [...endQuote.childNodes]
+  .filter((node) => node.nodeType === Node.TEXT_NODE)
+  .map((node) => node.textContent.replace(/\s+/g, ' ').trim())
+  .filter((line) => line !== '');
+const quoteGlyphs = glyphs.replace('/', '');
+let quoteSpans = [];
+let quoteFrame = 0;
+
+function drawQuote(time) {
+  for (let i = 0; i < quoteSpans.length; i++) {
+    const line = quoteLines[i];
+    const shown = Math.floor(line.length * gsap.utils.clamp(0, 1, time * 1.2 - i * 0.1));
+    let out = line.slice(0, shown);
+    for (let k = shown; k < line.length; k++) {
+      if (line[k] === ' ') {
+        out += ' ';
+      } else {
+        out += quoteGlyphs[Math.floor(Math.random() * quoteGlyphs.length)];
+      }
+    }
+    quoteSpans[i].textContent = out;
+  }
+}
+
+function decodeQuote() {
+  cancelAnimationFrame(quoteFrame);
+  const start = performance.now();
+  let last = 0;
+  const frame = (now) => {
+    const time = (now - start) / 1800;
+    if (time >= 1) {
+      drawQuote(1);
+      return;
+    }
+    if (now - last > 33) {
+      drawQuote(time);
+      last = now;
+    }
+    quoteFrame = requestAnimationFrame(frame);
+  };
+  quoteFrame = requestAnimationFrame(frame);
+}
+
+function setupQuote() {
+  if (reduceMotion || quoteLines.length === 0) {
+    return;
+  }
+  const spoken = document.createElement('span');
+  spoken.className = 'visually-hidden';
+  spoken.textContent = quoteLines.join(' ');
+  const shown = document.createElement('span');
+  shown.setAttribute('aria-hidden', 'true');
+  quoteSpans = quoteLines.map((line, index) => {
+    if (index > 0) {
+      shown.append(document.createElement('br'));
+    }
+    const span = document.createElement('span');
+    span.className = 'quote-line';
+    shown.append(span);
+    return span;
+  });
+  endQuote.replaceChildren(spoken, shown);
+  drawQuote(0);
+  ScrollTrigger.create({
+    trigger: endQuote,
+    start: 'top 60%',
+    onEnter: decodeQuote,
+    onLeaveBack: () => {
+      cancelAnimationFrame(quoteFrame);
+      drawQuote(0);
+    }
+  });
+}
+
+setupQuote();
