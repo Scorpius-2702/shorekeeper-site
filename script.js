@@ -92,6 +92,8 @@ const horizon = document.querySelector('.horizon');
 const horizonLine = horizon.querySelector('.horizon-line');
 const horizonDusk = horizon.querySelector('.horizon-dusk');
 const horizonDeep = horizon.querySelector('.horizon-deep');
+const horizonGlow = horizon.querySelector('.horizon-glow');
+const horizonWater = horizon.querySelector('.horizon-water');
 
 
 function nearestScreen() {
@@ -116,7 +118,14 @@ function goToScreen(index, from = nearestScreen(), done = null) {
   history.replaceState(null, '', '#' + target.id);
   gsap.set(horizon, { y: lower.offsetTop });
   gsap.set([horizonDusk, horizonDeep], { opacity: 0 });
+  const look = { glow: 0, line: 0, shade: 1 };
   screenTimeline = gsap.timeline({
+    onUpdate: () => {
+      horizonGlow.style.opacity = look.glow;
+      horizonWater.style.opacity = look.glow;
+      horizonLine.style.opacity = look.glow * look.line;
+      shade.style.opacity = look.glow * look.shade;
+    },
     onComplete: () => {
       screenTimeline = null;
       if (done !== null) {
@@ -126,10 +135,24 @@ function goToScreen(index, from = nearestScreen(), done = null) {
   });
   screenTimeline
     .to(smoother, { scrollTop: top, duration: 0.7, ease: 'power2.inOut' }, 0)
-    .fromTo(horizon, { opacity: 0 }, { opacity: 1, duration: 0.15 }, 0)
-    .fromTo(shade, { opacity: 1 }, { opacity: 0, duration: 0.7, ease: 'power2.inOut' }, 0)
-    .fromTo(horizonLine, { scaleX: 0.12, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 0.34, ease: 'power2.out' }, 0)
-    .to(horizon, { opacity: 0, duration: 0.3, ease: 'power1.in' }, 0.42);
+    .to(look, { glow: 1, duration: 0.15 }, 0)
+    .to(look, { shade: 0, duration: 0.7, ease: 'power2.inOut' }, 0)
+    .fromTo(horizonLine, { scaleX: 0.12 }, { scaleX: 1, duration: 0.34, ease: 'power2.out' }, 0)
+    .to(look, { line: 1, duration: 0.34, ease: 'power2.out' }, 0)
+    .to(look, { glow: 0, duration: 0.3, ease: 'power1.in' }, 0.42);
+}
+
+function settlePage() {
+  if (pager === null || pager.isEnabled === false || screenTimeline !== null) {
+    return;
+  }
+  const index = nearestScreen();
+  const target = screens[index];
+  const top = target.classList.contains('is-open') ? target.offsetTop - parseFloat(headerSpace) : target.offsetTop;
+  const gap = smoother.scrollTop() - top;
+  if (Math.abs(gap) > 2) {
+    goToScreen(index, gap > 0 ? Math.min(index + 1, screens.length - 1) : Math.max(index - 1, 0));
+  }
 }
 
 function wheelPage(step) {
@@ -513,6 +536,14 @@ function playVideo() {
   }
   skillVideo.play().catch(() => {});
 }
+
+new IntersectionObserver((items) => {
+  if (items[0].isIntersecting === false) {
+    skillVideo.pause();
+  } else if (skillsScreen.classList.contains('is-open')) {
+    playVideo();
+  }
+}).observe(skillsScreen);
 
 function wipeVideo() {
   if (reduceMotion || skillVideo.readyState < 2) {
@@ -1075,9 +1106,16 @@ for (let i = 0; i < galleryRows.length; i++) {
   });
 }
 
+let galleryInView = false;
+
+new IntersectionObserver((items) => {
+  galleryInView = items[0].isIntersecting;
+  startAuto();
+}).observe(carousel);
+
 function startAuto() {
   stopAuto();
-  if (reduceMotion || isHovering) {
+  if (reduceMotion || isHovering || galleryInView === false) {
     return;
   }
   autoTimer = setInterval(() => {
@@ -2115,7 +2153,18 @@ bsSection.addEventListener('pointerleave', () => {
   tilt.targetY = 0;
 });
  
+let bsInView = false;
+
+new IntersectionObserver((items) => {
+  bsInView = items[0].isIntersecting;
+}).observe(bsSection);
+
 function drift(time) {
+  if (bsInView === false) {
+    lastFrame = time;
+    driftFrame = requestAnimationFrame(drift);
+    return;
+  }
   if (lastFrame !== 0) {
   driftClock += time - lastFrame;
   }
@@ -3626,6 +3675,7 @@ if (reduceMotion === false) {
     onUp: () => wheelPage(-1),
     onStop: () => {
       wheelReady = true;
+      settlePage();
     },
     onStopDelay: 0.2
   });

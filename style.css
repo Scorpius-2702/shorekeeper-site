@@ -638,14 +638,20 @@ nav ul {
   z-index: 5;
   overflow-x: clip;
   pointer-events: none;
-  opacity: 0;
-  will-change: opacity, transform;
+  will-change: transform;
 }
  
-.horizon > * {
+.horizon > *,
+.horizon-glow > * {
   position: absolute;
   left: 0;
   right: 0;
+}
+
+.horizon-glow,
+.horizon-water {
+  opacity: 0;
+  will-change: opacity;
 }
  
 .horizon-dusk,
@@ -699,6 +705,7 @@ nav ul {
   height: 1px;
   background-image: linear-gradient(to right, transparent 2%, rgb(212 176 106 / 0.3) 16%, #e6cf98 38%, #fff4da 50%, #e6cf98 62%, rgb(212 176 106 / 0.3) 84%, transparent 98%);
   filter: drop-shadow(0 0 3px rgb(255 236 196 / 0.9));
+  opacity: 0;
   will-change: transform, opacity;
 }
  
@@ -865,6 +872,7 @@ figcaption {
   display: flex;
   height: 100%;
   transition: transform var(--duration-4) var(--ease-standard);
+  will-change: transform;
 }
  
 .gallery-slide {
