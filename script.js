@@ -52,6 +52,9 @@ function scrollToScreen(screen) {
     screen.scrollIntoView();
     return;
   }
+  if (screenTimeline !== null) {
+    screenTimeline.progress(1);
+  }
   let position = 'top ' + headerSpace;
   if (pager !== null && pager.isEnabled) {
     position = 'top top';
@@ -107,39 +110,108 @@ function nearestScreen() {
   return nearest;
 }
  
+let screenTarget = 0;
+let screenTop = 0;
+let screenDone = null;
+let screenMove = null;
+let horizonShade = horizonDeep;
+let horizonEdge = 0;
+const look = { glow: 0, line: 0, shade: 1 };
+
+function placeHorizon(edge, down) {
+  horizonEdge = edge;
+  horizonShade = down ? horizonDeep : horizonDusk;
+  look.glow = 0;
+  look.line = 0;
+  look.shade = 1;
+  gsap.set(horizon, { y: screens[edge].offsetTop });
+  gsap.set(horizonLine, { scaleX: 0.12 });
+  gsap.set([horizonDusk, horizonDeep], { opacity: 0 });
+}
+
+function screenSpeed() {
+  const { change, duration, ease } = screenMove;
+  const p = gsap.utils.clamp(0.01, 0.99, screenTimeline.time() / duration);
+  return (ease(p + 0.01) - ease(p - 0.01)) / 0.02 * change / duration;
+}
+
+function planMove(change, moving) {
+  if (moving === false) {
+    return { change, duration: 0.7, ease: gsap.parseEase('power2.inOut') };
+  }
+  const duration = gsap.utils.clamp(0.7, 1.2, Math.abs(change) / window.innerHeight * 0.6);
+  const push = change === 0 ? 0 : gsap.utils.clamp(-1, 3, screenSpeed() * duration / change);
+  const ease = (p) => push * p * (1 - p) * (1 - p) + p * p * (3 - 2 * p);
+  return { change, duration, ease };
+}
+
 function goToScreen(index, from = nearestScreen(), done = null) {
-  if (screenTimeline !== null || index < 0 || index >= screens.length || index === from) {
+  const moving = screenTimeline !== null;
+  const origin = moving ? screenTarget : from;
+  if (screenDone !== null || index < 0 || index >= screens.length || index === origin) {
     return;
   }
   const target = screens[index];
   const top = target.classList.contains('is-open') ? target.offsetTop - parseFloat(headerSpace) : target.offsetTop;
-  const lower = screens[Math.max(from, index)];
-  const shade = index > from ? horizonDeep : horizonDusk;
   history.replaceState(null, '', '#' + target.id);
-  gsap.set(horizon, { y: lower.offsetTop });
-  gsap.set([horizonDusk, horizonDeep], { opacity: 0 });
-  const look = { glow: 0, line: 0, shade: 1 };
+  const edge = Math.max(origin, index);
+  const down = index > origin;
+  const start = smoother.scrollTop();
+  screenMove = planMove(top - start, moving);
+  const { change, duration, ease } = screenMove;
+  let swapAt = 0;
+  if (moving) {
+    screenTimeline.kill();
+    const oldTop = screens[horizonEdge].offsetTop;
+    while (edge !== horizonEdge && swapAt < duration) {
+      const y = start + change * ease(swapAt / duration);
+      if (oldTop <= y || oldTop >= y + window.innerHeight) {
+        break;
+      }
+      swapAt += 0.01;
+    }
+  } else {
+    placeHorizon(edge, down);
+  }
+  const rest = duration - swapAt;
+  screenTarget = index;
+  screenTop = top;
+  screenDone = done;
   screenTimeline = gsap.timeline({
     onUpdate: () => {
       horizonGlow.style.opacity = look.glow;
       horizonWater.style.opacity = look.glow;
       horizonLine.style.opacity = look.glow * look.line;
-      shade.style.opacity = look.glow * look.shade;
+      horizonShade.style.opacity = look.glow * look.shade;
     },
     onComplete: () => {
       screenTimeline = null;
+      screenDone = null;
       if (done !== null) {
         done();
       }
     }
   });
+  screenTimeline.to(smoother, { scrollTop: top, duration, ease }, 0);
+  if (moving && edge !== horizonEdge) {
+    if (swapAt > 0) {
+      const fade = Math.min(swapAt, 0.3);
+      screenTimeline
+        .to(look, { shade: 0, duration: swapAt }, 0)
+        .to(look, { glow: 0, duration: fade }, swapAt - fade);
+    }
+    if (rest < 0.3) {
+      return;
+    }
+    screenTimeline.call(placeHorizon, [edge, down], swapAt);
+    swapAt += 0.001;
+  }
   screenTimeline
-    .to(smoother, { scrollTop: top, duration: 0.7, ease: 'power2.inOut' }, 0)
-    .to(look, { glow: 1, duration: 0.15 }, 0)
-    .to(look, { shade: 0, duration: 0.7, ease: 'power2.inOut' }, 0)
-    .fromTo(horizonLine, { scaleX: 0.12 }, { scaleX: 1, duration: 0.34, ease: 'power2.out' }, 0)
-    .to(look, { line: 1, duration: 0.34, ease: 'power2.out' }, 0)
-    .to(look, { glow: 0, duration: 0.3, ease: 'power1.in' }, 0.42);
+    .to(look, { glow: 1, duration: 0.15 }, swapAt)
+    .to(look, { shade: 0, duration: rest, ease: 'power2.inOut' }, swapAt)
+    .to(horizonLine, { scaleX: 1, duration: rest * 0.49, ease: 'power2.out' }, swapAt)
+    .to(look, { line: 1, duration: rest * 0.49, ease: 'power2.out' }, swapAt)
+    .to(look, { glow: 0, duration: rest * 0.43, ease: 'power1.in' }, swapAt + rest * 0.6);
 }
 
 function warmTransition() {
@@ -176,11 +248,16 @@ function settlePage() {
   }
 }
 
+function stepScreen(step) {
+  const current = screenTimeline === null ? nearestScreen() : screenTarget;
+  goToScreen(current + step);
+}
+
 function wheelPage(step) {
   const ready = wheelReady;
   wheelReady = false;
   if (ready) {
-    goToScreen(nearestScreen() + step);
+    stepScreen(step);
   }
 }
  
@@ -236,7 +313,10 @@ document.addEventListener('keydown', (event) => {
     return;
   }
   event.preventDefault();
-  goToScreen(nearestScreen() + step);
+  if (event.repeat && screenTimeline !== null) {
+    return;
+  }
+  stepScreen(step);
 });
 
  
@@ -3680,8 +3760,12 @@ if (reduceMotion === false) {
       if (document.querySelector('.screen.is-open') !== null) {
         updatePaging();
       }
-      smoothContent.classList.add('is-scrolling');
       clearTimeout(scrollTimer);
+      if (pager !== null && pager.isEnabled && Math.abs(smoother.scrollTop() - screenTop) < 24) {
+        smoothContent.classList.remove('is-scrolling');
+        return;
+      }
+      smoothContent.classList.add('is-scrolling');
       scrollTimer = setTimeout(() => {
         smoothContent.classList.remove('is-scrolling');
       }, 150);
