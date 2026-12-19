@@ -1172,22 +1172,155 @@ loadSkills();
 
 
 const carousel = document.querySelector('.gallery-carousel');
-const track = document.querySelector('.gallery-track');
-const slides = document.querySelectorAll('.gallery-slide');
+const slide = carousel.querySelector('.gallery-slide');
+const slideBlur = carousel.querySelector('.gallery-blur');
+const slidePages = carousel.querySelector('.gallery-pages');
+const slideInfo = carousel.querySelector('.gallery-info');
+const slideTag = slideInfo.querySelector('.tag');
+const slideSource = slideInfo.querySelector('.gallery-source');
+const slideTitle = slideInfo.querySelector('.gallery-title');
+const openButton = slideInfo.querySelector('.gallery-open');
+const openLabel = openButton.querySelector('.gallery-open-label');
+const postLink = slideInfo.querySelector('.gallery-post');
+const galleryTabs = document.querySelectorAll('.gallery-tab');
 const galleryRows = document.querySelectorAll('.gallery-list li');
 const prevButton = document.querySelector('.carousel-prev');
 const nextButton = document.querySelector('.carousel-next');
- 
+const openLabels = { trailer: 'Watch trailer', art: 'View art', comic: 'Read comic', ani: 'Watch' };
+const groupNames = {};
+
+let groupRows = [];
 let currentSlide = 0;
 let autoTimer = null;
 let isHovering = false;
- 
-function showSlide(index) {
-  currentSlide = (index + slides.length) % slides.length;
-  track.style.transform = `translateX(${-100 * currentSlide}%)`;
-  for (let i = 0; i < galleryRows.length; i++) {
-    galleryRows[i].classList.toggle('is-current', i === currentSlide);
+let slideToken = 0;
+
+function rowPages(row) {
+  const pages = row.dataset.pages || '';
+  return pages.split(',').map((page) => page.trim()).filter((page) => page !== '');
+}
+
+function rowSource(row) {
+  if (row.dataset.group === 'comic') {
+    return row.dataset.author ? row.dataset.author + ' · X' : '';
   }
+  return row.dataset.date ? row.dataset.date + ' · Kuro Games' : 'Kuro Games';
+}
+
+function rowReady(row) {
+  if (row.dataset.group === 'comic') {
+    return rowPages(row).length > 0;
+  }
+  if (row.dataset.group === 'art') {
+    return Boolean(row.dataset.full);
+  }
+  return Boolean(row.dataset.youtube);
+}
+
+function rowTitle(row) {
+  return row.querySelector('.item-title').textContent.trim();
+}
+
+function showSlide(index) {
+  if (groupRows.length === 0) {
+    return;
+  }
+  currentSlide = (index + groupRows.length) % groupRows.length;
+  const row = groupRows[currentSlide];
+  const group = row.dataset.group;
+  const thumb = row.querySelector('.gallery-thumb');
+  for (const item of groupRows) {
+    item.classList.toggle('is-current', item === row);
+  }
+  slideToken += 1;
+  const token = slideToken;
+  carousel.classList.remove('is-tall');
+  carousel.classList.toggle('is-comic', group === 'comic');
+  slidePages.replaceChildren();
+  if (group === 'comic') {
+    slide.removeAttribute('srcset');
+    slide.removeAttribute('src');
+    for (const page of rowPages(row).slice(0, 3)) {
+      const image = document.createElement('img');
+      image.src = page;
+      image.alt = '';
+      image.draggable = false;
+      slidePages.append(image);
+    }
+  } else {
+    slide.srcset = row.dataset.srcset || '';
+    slide.sizes = '90vw';
+    slide.src = row.dataset.full || (thumb === null ? '' : thumb.getAttribute('src'));
+    slide.alt = thumb === null ? '' : thumb.alt;
+    slide.decode().then(() => {
+      if (token === slideToken && slide.naturalHeight > slide.naturalWidth) {
+        slideBlur.src = slide.currentSrc;
+        carousel.classList.add('is-tall');
+      }
+    }).catch(() => {});
+  }
+  const title = rowTitle(row);
+  slideTag.textContent = groupNames[group];
+  slideSource.textContent = rowSource(row);
+  slideTitle.textContent = title;
+  slideTitle.classList.toggle('is-waiting', title.startsWith('['));
+  openLabel.textContent = openLabels[group];
+  openButton.classList.toggle('is-video', group === 'trailer' || group === 'ani');
+  openButton.hidden = rowReady(row) === false;
+  postLink.hidden = group !== 'comic' || Boolean(row.dataset.link) === false;
+  postLink.href = row.dataset.link || '';
+  prevButton.hidden = groupRows.length < 2;
+  nextButton.hidden = groupRows.length < 2;
+  if (reduceMotion === false) {
+    gsap.fromTo([slide, slidePages, slideInfo], { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.4, ease: 'power1.out', overwrite: true });
+  }
+}
+
+function showGroup(group) {
+  groupRows = Array.from(galleryRows).filter((row) => row.dataset.group === group);
+  for (const tab of galleryTabs) {
+    if (tab.dataset.group === group) {
+      tab.setAttribute('aria-current', 'true');
+    } else {
+      tab.removeAttribute('aria-current');
+    }
+  }
+  for (const row of galleryRows) {
+    row.hidden = row.dataset.group !== group;
+  }
+  showSlide(0);
+}
+
+for (const row of galleryRows) {
+  const pick = row.querySelector('.gallery-pick');
+  const pages = rowPages(row);
+  if (pick.querySelector('.gallery-thumb') === null && pages.length > 0) {
+    const thumb = document.createElement('img');
+    thumb.src = pages[0];
+    thumb.alt = '';
+    thumb.className = 'gallery-thumb';
+    thumb.draggable = false;
+    pick.prepend(thumb);
+  }
+  const source = document.createElement('small');
+  source.className = 'gallery-row-source';
+  source.textContent = rowSource(row);
+  pick.append(source);
+  pick.addEventListener('click', () => {
+    showSlide(groupRows.indexOf(row));
+    startAuto();
+  });
+}
+
+for (const tab of galleryTabs) {
+  const group = tab.dataset.group;
+  const count = Array.from(galleryRows).filter((row) => row.dataset.group === group).length;
+  groupNames[group] = tab.firstChild.textContent.trim();
+  tab.disabled = count === 0;
+  tab.addEventListener('click', () => {
+    showGroup(group);
+    startAuto();
+  });
 }
 
 prevButton.addEventListener('click', () => {
@@ -1199,13 +1332,6 @@ nextButton.addEventListener('click', () => {
   showSlide(currentSlide + 1);
   startAuto();
 });
- 
-for (let i = 0; i < galleryRows.length; i++) {
-  galleryRows[i].addEventListener('click', () => {
-    showSlide(i);
-    startAuto();
-  });
-}
 
 let galleryInView = false;
 
@@ -1216,7 +1342,7 @@ new IntersectionObserver((items) => {
 
 function startAuto() {
   stopAuto();
-  if (reduceMotion || isHovering || galleryInView === false) {
+  if (reduceMotion || isHovering || galleryInView === false || groupRows.length < 2 || viewer.open) {
     return;
   }
   autoTimer = setInterval(() => {
@@ -1235,6 +1361,19 @@ carousel.addEventListener('mouseenter', () => {
  
 carousel.addEventListener('mouseleave', () => {
   isHovering = false;
+  startAuto();
+});
+
+carousel.addEventListener('focusin', () => {
+  isHovering = true;
+  stopAuto();
+});
+
+carousel.addEventListener('focusout', (event) => {
+  if (carousel.contains(event.relatedTarget)) {
+    return;
+  }
+  isHovering = carousel.matches(':hover');
   startAuto();
 });
 
@@ -1259,7 +1398,123 @@ carousel.addEventListener('pointerup', (event) => {
   swipeStartX = null;
 });
 
-showSlide(0);
+const viewer = document.querySelector('.gallery-viewer');
+const viewerStage = viewer.querySelector('.viewer-stage');
+const viewerTag = viewer.querySelector('.tag');
+const viewerTitle = viewer.querySelector('.viewer-title');
+const viewerSource = viewer.querySelector('.viewer-source');
+const viewerPost = viewer.querySelector('.viewer-post');
+const viewerCount = viewer.querySelector('.viewer-count');
+const viewerPrev = viewer.querySelector('.viewer-prev');
+const viewerNext = viewer.querySelector('.viewer-next');
+
+function fillViewer() {
+  const row = groupRows[currentSlide];
+  const group = row.dataset.group;
+  const title = rowTitle(row);
+  viewer.dataset.group = group;
+  viewerStage.replaceChildren();
+  viewerStage.scrollTop = 0;
+  if (group === 'comic') {
+    rowPages(row).forEach((page, i) => {
+      const image = document.createElement('img');
+      image.src = page;
+      image.alt = title + ', page ' + (i + 1);
+      viewerStage.append(image);
+    });
+  } else if (group === 'art') {
+    const image = document.createElement('img');
+    const thumb = row.querySelector('.gallery-thumb');
+    image.src = row.dataset.full;
+    image.alt = thumb === null ? title : thumb.alt;
+    viewerStage.append(image);
+  } else {
+    const frame = document.createElement('iframe');
+    frame.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(row.dataset.youtube) + '?autoplay=1&rel=0';
+    frame.title = title;
+    frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+    frame.referrerPolicy = 'strict-origin-when-cross-origin';
+    viewerStage.append(frame);
+  }
+  const ready = groupRows.filter(rowReady);
+  viewerTag.textContent = groupNames[group];
+  viewerTitle.textContent = title;
+  viewerSource.textContent = rowSource(row);
+  viewerPost.hidden = group !== 'comic' || Boolean(row.dataset.link) === false;
+  viewerPost.href = row.dataset.link || '';
+  viewerCount.textContent = (ready.indexOf(row) + 1) + ' / ' + ready.length;
+  viewerPrev.hidden = ready.length < 2;
+  viewerNext.hidden = ready.length < 2;
+}
+
+function openViewer() {
+  if (viewer.open || rowReady(groupRows[currentSlide]) === false) {
+    return;
+  }
+  stopAuto();
+  fillViewer();
+  viewer.showModal();
+  if (smoother !== null) {
+    smoother.paused(true);
+  } else {
+    document.body.style.overflow = 'hidden';
+  }
+  if (pager !== null) {
+    pager.disable();
+  }
+}
+
+function stepViewer(step) {
+  const total = groupRows.length;
+  for (let i = 1; i < total; i++) {
+    const index = ((currentSlide + step * i) % total + total) % total;
+    if (rowReady(groupRows[index])) {
+      showSlide(index);
+      fillViewer();
+      return;
+    }
+  }
+}
+
+openButton.addEventListener('click', openViewer);
+viewerPrev.addEventListener('click', () => {
+  stepViewer(-1);
+});
+viewerNext.addEventListener('click', () => {
+  stepViewer(1);
+});
+viewer.querySelector('.viewer-close').addEventListener('click', () => {
+  viewer.close();
+});
+
+viewer.addEventListener('click', (event) => {
+  if (event.target === viewer) {
+    viewer.close();
+  }
+});
+
+viewer.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') {
+    event.stopPropagation();
+  } else if (event.key === 'ArrowLeft') {
+    stepViewer(-1);
+  } else if (event.key === 'ArrowRight') {
+    stepViewer(1);
+  }
+});
+
+viewer.addEventListener('close', () => {
+  viewerStage.replaceChildren();
+  if (smoother !== null) {
+    smoother.paused(false);
+  } else {
+    document.body.style.overflow = '';
+  }
+  updatePaging();
+  startAuto();
+});
+
+showGroup(galleryTabs[0].dataset.group);
 startAuto();
 
 const storyScreen = document.querySelector('#story');
