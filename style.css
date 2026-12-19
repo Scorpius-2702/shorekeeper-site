@@ -872,7 +872,6 @@ figcaption {
   display: flex;
   height: 100%;
   transition: transform var(--duration-4) var(--ease-standard);
-  will-change: transform;
 }
  
 .gallery-slide {

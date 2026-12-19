@@ -142,6 +142,27 @@ function goToScreen(index, from = nearestScreen(), done = null) {
     .to(look, { glow: 0, duration: 0.3, ease: 'power1.in' }, 0.42);
 }
 
+function warmTransition() {
+  if (smoother === null || screenTimeline !== null) {
+    return;
+  }
+  const index = nearestScreen();
+  const parts = [horizonGlow, horizonWater, horizonLine, horizonDusk, horizonDeep];
+  gsap.set(horizon, { y: screens[index].offsetTop + window.innerHeight / 2 });
+  gsap.set(parts, { opacity: 0.01 });
+  setTimeout(() => {
+    if (screenTimeline === null) {
+      gsap.set(parts, { opacity: 0 });
+    }
+  }, 400);
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden === false) {
+    warmTransition();
+  }
+});
+
 function settlePage() {
   if (pager === null || pager.isEnabled === false || screenTimeline !== null) {
     return;
@@ -3667,6 +3688,9 @@ if (reduceMotion === false) {
     }
   });
   smoothContent.style.willChange = 'transform';
+  window.addEventListener('load', () => {
+    setTimeout(warmTransition, 2000);
+  });
   pager = ScrollTrigger.observe({
     type: 'wheel',
     tolerance: 10,
