@@ -279,7 +279,7 @@ function updatePaging() {
   if (pager === null) {
     return;
   }
-  const busy = openInView(skillsScreen) || openInView(bsSection) || openInView(storyScreen);
+  const busy = viewer.open || openInView(skillsScreen) || openInView(bsSection) || openInView(storyScreen);
   let fits = true;
   for (const screen of screens) {
     if (screen.classList.contains('is-open') === false && screen.offsetHeight > window.innerHeight + 1) {
@@ -1236,10 +1236,16 @@ function showSlide(index) {
   const token = slideToken;
   carousel.classList.remove('is-tall');
   carousel.classList.toggle('is-comic', group === 'comic');
+  carousel.classList.toggle('is-art', group === 'art');
   slidePages.replaceChildren();
   if (group === 'comic') {
     slide.removeAttribute('srcset');
     slide.removeAttribute('src');
+    if (rowPages(row).length > 0) {
+      slideBlur.src = rowPages(row)[0];
+    } else {
+      slideBlur.removeAttribute('src');
+    }
     for (const page of rowPages(row).slice(0, 3)) {
       const image = document.createElement('img');
       image.src = page;
@@ -1378,16 +1384,19 @@ carousel.addEventListener('focusout', (event) => {
 });
 
 let swipeStartX = null;
- 
+let swipeMoved = false;
+
 carousel.addEventListener('pointerdown', (event) => {
   swipeStartX = event.clientX;
+  swipeMoved = false;
 });
- 
+
 carousel.addEventListener('pointerup', (event) => {
   if (swipeStartX === null) {
     return;
   }
   const distance = event.clientX - swipeStartX;
+  swipeMoved = Math.abs(distance) > 10;
   if (distance < -50) {
     showSlide(currentSlide + 1);
     startAuto();
@@ -1396,6 +1405,17 @@ carousel.addEventListener('pointerup', (event) => {
     startAuto();
   }
   swipeStartX = null;
+});
+
+carousel.addEventListener('click', (event) => {
+  if (swipeMoved) {
+    return;
+  }
+  if (event.target.parentElement === slidePages) {
+    openViewer(Array.from(slidePages.children).indexOf(event.target));
+  } else if (event.target === slide && carousel.classList.contains('is-art')) {
+    openViewer(0);
+  }
 });
 
 const viewer = document.querySelector('.gallery-viewer');
@@ -1407,53 +1427,217 @@ const viewerPost = viewer.querySelector('.viewer-post');
 const viewerCount = viewer.querySelector('.viewer-count');
 const viewerPrev = viewer.querySelector('.viewer-prev');
 const viewerNext = viewer.querySelector('.viewer-next');
+const viewerMeta = viewer.querySelector('.viewer-meta');
+const viewerPageCount = document.createElement('span');
+const zoomBox = document.createElement('span');
+const zoomOut = document.createElement('button');
+const zoomLevel = document.createElement('button');
+const zoomIn = document.createElement('button');
+const zoomHint = document.createElement('span');
+const finePointer = window.matchMedia('(pointer: fine)');
+
+viewerPageCount.className = 'viewer-page';
+zoomBox.className = 'viewer-zoom';
+zoomBox.setAttribute('role', 'group');
+zoomBox.setAttribute('aria-label', 'Zoom');
+zoomOut.type = 'button';
+zoomOut.className = 'zoom-button';
+zoomOut.textContent = '−';
+zoomOut.setAttribute('aria-label', 'Zoom out');
+zoomLevel.type = 'button';
+zoomLevel.className = 'zoom-level';
+zoomLevel.title = 'Fit to screen (0)';
+zoomIn.type = 'button';
+zoomIn.className = 'zoom-button';
+zoomIn.textContent = '+';
+zoomIn.setAttribute('aria-label', 'Zoom in');
+zoomHint.className = 'viewer-hint';
+zoomBox.append(zoomOut, zoomLevel, zoomIn);
+viewerMeta.insertBefore(zoomHint, viewerCount);
+viewerMeta.insertBefore(zoomBox, viewerCount);
+viewerMeta.insertBefore(viewerPageCount, viewerCount);
+
+const zoom = { image: null, width: 0, height: 0, fit: 1, scale: 1, x: 0, y: 0 };
+const pointers = new Map();
+let viewerPage = 0;
+let gesture = null;
+let wheelLock = 0;
+
+function stageSize() {
+  return { width: viewerStage.clientWidth, height: viewerStage.clientHeight };
+}
+
+function stagePoint(event) {
+  const box = viewerStage.getBoundingClientRect();
+  return { x: event.clientX - box.left, y: event.clientY - box.top };
+}
+
+function maxZoom() {
+  return Math.max(zoom.fit * 4, 2);
+}
+
+function isZoomed() {
+  return zoom.image !== null && zoom.scale > zoom.fit * 1.01;
+}
+
+function readZoom() {
+  const box = stageSize();
+  return Math.min(maxZoom(), Math.max(zoom.fit * 2, Math.min(box.width, 960) / zoom.width));
+}
+
+function showZoom() {
+  const ready = zoom.image !== null;
+  zoomBox.hidden = ready === false;
+  zoomHint.hidden = ready === false;
+  if (ready === false) {
+    return;
+  }
+  const zoomed = isZoomed();
+  zoomLevel.textContent = Math.round(zoom.scale * 100) + '%';
+  zoomLevel.disabled = zoomed === false;
+  zoomOut.disabled = zoomed === false;
+  zoomIn.disabled = zoom.scale >= maxZoom() * 0.99;
+  viewer.classList.toggle('is-zoomed', zoomed);
+  if (finePointer.matches) {
+    zoomHint.textContent = zoomed ? 'Drag or scroll to move · Click to fit' : 'Click or scroll to zoom';
+  } else {
+    zoomHint.textContent = zoomed ? 'Drag to move · Tap to fit' : 'Tap or pinch to zoom';
+  }
+}
+
+function placeImage(animate) {
+  const image = zoom.image;
+  if (image === null) {
+    return;
+  }
+  const box = stageSize();
+  const width = zoom.width * zoom.scale;
+  const height = zoom.height * zoom.scale;
+  if (width <= box.width) {
+    zoom.x = (box.width - width) / 2;
+  } else {
+    zoom.x = Math.min(0, Math.max(box.width - width, zoom.x));
+  }
+  if (height <= box.height) {
+    zoom.y = (box.height - height) / 2;
+  } else {
+    zoom.y = Math.min(0, Math.max(box.height - height, zoom.y));
+  }
+  image.style.transition = animate && reduceMotion === false ? 'transform 0.32s cubic-bezier(0.2, 0, 0, 1)' : 'none';
+  image.style.transform = 'translate(' + zoom.x + 'px, ' + zoom.y + 'px) scale(' + zoom.scale + ')';
+  showZoom();
+}
+
+function zoomAt(scale, x, y, animate) {
+  const next = Math.min(maxZoom(), Math.max(zoom.fit, scale));
+  const ratio = next / zoom.scale;
+  zoom.x = x - (x - zoom.x) * ratio;
+  zoom.y = y - (y - zoom.y) * ratio;
+  zoom.scale = next;
+  placeImage(animate);
+}
+
+function zoomCenter(scale) {
+  const box = stageSize();
+  zoomAt(scale, box.width / 2, box.height / 2, true);
+}
+
+function fitImage(keep) {
+  if (zoom.image === null || zoom.width === 0) {
+    return;
+  }
+  const box = stageSize();
+  const factor = keep ? zoom.scale / zoom.fit : 1;
+  zoom.fit = Math.min(box.width / zoom.width, box.height / zoom.height);
+  zoom.scale = zoom.fit * factor;
+  placeImage(false);
+}
+
+function onImage(image) {
+  const box = image.getBoundingClientRect();
+  return image === zoom.image && box.width > 0;
+}
+
+function showImage(file, alt) {
+  const image = document.createElement('img');
+  image.alt = alt;
+  image.draggable = false;
+  image.className = 'viewer-image';
+  viewerStage.replaceChildren(image);
+  zoom.image = null;
+  showZoom();
+  image.addEventListener('load', () => {
+    if (image.isConnected === false) {
+      return;
+    }
+    zoom.image = image;
+    zoom.width = image.naturalWidth;
+    zoom.height = image.naturalHeight;
+    image.style.width = zoom.width + 'px';
+    image.style.height = zoom.height + 'px';
+    fitImage(false);
+    image.classList.add('is-ready');
+  });
+  image.src = file;
+}
+
+function preloadPage(row, page) {
+  const pages = rowPages(row);
+  if (page >= 0 && page < pages.length) {
+    new Image().src = pages[page];
+  }
+}
 
 function fillViewer() {
   const row = groupRows[currentSlide];
   const group = row.dataset.group;
   const title = rowTitle(row);
+  const ready = groupRows.filter(rowReady);
   viewer.dataset.group = group;
-  viewerStage.replaceChildren();
-  viewerStage.scrollTop = 0;
+  pointers.clear();
+  gesture = null;
   if (group === 'comic') {
-    rowPages(row).forEach((page, i) => {
-      const image = document.createElement('img');
-      image.src = page;
-      image.alt = title + ', page ' + (i + 1);
-      viewerStage.append(image);
-    });
+    const pages = rowPages(row);
+    viewerPage = Math.min(Math.max(viewerPage, 0), pages.length - 1);
+    showImage(pages[viewerPage], title + ', page ' + (viewerPage + 1));
+    preloadPage(row, viewerPage + 1);
+    viewerPageCount.textContent = 'Page ' + (viewerPage + 1) + ' / ' + pages.length;
+    viewerPageCount.hidden = pages.length < 2;
   } else if (group === 'art') {
-    const image = document.createElement('img');
     const thumb = row.querySelector('.gallery-thumb');
-    image.src = row.dataset.full;
-    image.alt = thumb === null ? title : thumb.alt;
-    viewerStage.append(image);
+    showImage(row.dataset.full, thumb === null ? title : thumb.alt);
+    viewerPageCount.hidden = true;
   } else {
     const frame = document.createElement('iframe');
     frame.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(row.dataset.youtube) + '?autoplay=1&rel=0';
     frame.title = title;
     frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
     frame.referrerPolicy = 'strict-origin-when-cross-origin';
-    viewerStage.append(frame);
+    viewerStage.replaceChildren(frame);
+    zoom.image = null;
+    showZoom();
+    viewerPageCount.hidden = true;
   }
-  const ready = groupRows.filter(rowReady);
+  const many = ready.length > 1 || (group === 'comic' && rowPages(row).length > 1);
   viewerTag.textContent = groupNames[group];
   viewerTitle.textContent = title;
   viewerSource.textContent = rowSource(row);
   viewerPost.hidden = group !== 'comic' || Boolean(row.dataset.link) === false;
   viewerPost.href = row.dataset.link || '';
   viewerCount.textContent = (ready.indexOf(row) + 1) + ' / ' + ready.length;
-  viewerPrev.hidden = ready.length < 2;
-  viewerNext.hidden = ready.length < 2;
+  viewerCount.hidden = ready.length < 2;
+  viewerPrev.hidden = many === false;
+  viewerNext.hidden = many === false;
 }
 
-function openViewer() {
+function openViewer(page = 0) {
   if (viewer.open || rowReady(groupRows[currentSlide]) === false) {
     return;
   }
   stopAuto();
-  fillViewer();
+  viewerPage = page;
   viewer.showModal();
+  fillViewer();
   if (smoother !== null) {
     smoother.paused(true);
   } else {
@@ -1465,18 +1649,187 @@ function openViewer() {
 }
 
 function stepViewer(step) {
+  const row = groupRows[currentSlide];
+  if (row.dataset.group === 'comic') {
+    const next = viewerPage + step;
+    if (next >= 0 && next < rowPages(row).length) {
+      viewerPage = next;
+      fillViewer();
+      return;
+    }
+  }
   const total = groupRows.length;
   for (let i = 1; i < total; i++) {
     const index = ((currentSlide + step * i) % total + total) % total;
     if (rowReady(groupRows[index])) {
       showSlide(index);
+      viewerPage = step < 0 ? rowPages(groupRows[index]).length - 1 : 0;
       fillViewer();
       return;
     }
   }
 }
 
-openButton.addEventListener('click', openViewer);
+function tapImage(point) {
+  if (isZoomed()) {
+    zoom.scale = zoom.fit;
+    placeImage(true);
+  } else {
+    zoomAt(readZoom(), point.x, point.y, true);
+  }
+}
+
+viewerStage.addEventListener('pointerdown', (event) => {
+  if (zoom.image === null || event.button > 0) {
+    return;
+  }
+  event.preventDefault();
+  viewerStage.setPointerCapture(event.pointerId);
+  const point = stagePoint(event);
+  pointers.set(event.pointerId, point);
+  if (pointers.size === 1) {
+    gesture = { type: 'tap', startX: point.x, startY: point.y, lastX: point.x, lastY: point.y, time: event.timeStamp, onImage: onImage(event.target) };
+  } else if (pointers.size === 2) {
+    const [a, b] = Array.from(pointers.values());
+    const midX = (a.x + b.x) / 2;
+    const midY = (a.y + b.y) / 2;
+    gesture = {
+      type: 'pinch',
+      distance: Math.hypot(a.x - b.x, a.y - b.y) || 1,
+      scale: zoom.scale,
+      imageX: (midX - zoom.x) / zoom.scale,
+      imageY: (midY - zoom.y) / zoom.scale
+    };
+  }
+});
+
+viewerStage.addEventListener('pointermove', (event) => {
+  if (pointers.has(event.pointerId) === false || gesture === null) {
+    return;
+  }
+  const point = stagePoint(event);
+  pointers.set(event.pointerId, point);
+  if (gesture.type === 'pinch' && pointers.size === 2) {
+    const [a, b] = Array.from(pointers.values());
+    const midX = (a.x + b.x) / 2;
+    const midY = (a.y + b.y) / 2;
+    zoom.scale = Math.min(maxZoom(), Math.max(zoom.fit, gesture.scale * Math.hypot(a.x - b.x, a.y - b.y) / gesture.distance));
+    zoom.x = midX - gesture.imageX * zoom.scale;
+    zoom.y = midY - gesture.imageY * zoom.scale;
+    placeImage(false);
+    return;
+  }
+  if (gesture.type === 'tap' && Math.hypot(point.x - gesture.startX, point.y - gesture.startY) > 6) {
+    gesture.type = isZoomed() ? 'pan' : 'swipe';
+    viewer.classList.toggle('is-dragging', gesture.type === 'pan');
+  }
+  if (gesture.type === 'pan') {
+    zoom.x += point.x - gesture.lastX;
+    zoom.y += point.y - gesture.lastY;
+    placeImage(false);
+  }
+  gesture.lastX = point.x;
+  gesture.lastY = point.y;
+});
+
+function endPointer(event) {
+  if (pointers.has(event.pointerId) === false) {
+    return;
+  }
+  const point = stagePoint(event);
+  pointers.delete(event.pointerId);
+  if (gesture === null) {
+    return;
+  }
+  if (gesture.type === 'pinch') {
+    if (pointers.size === 1) {
+      const rest = Array.from(pointers.values())[0];
+      gesture = { type: 'pan', startX: rest.x, startY: rest.y, lastX: rest.x, lastY: rest.y, time: event.timeStamp };
+    } else if (pointers.size === 0) {
+      gesture = null;
+      placeImage(true);
+    }
+    return;
+  }
+  if (pointers.size > 0) {
+    return;
+  }
+  const done = gesture;
+  gesture = null;
+  viewer.classList.remove('is-dragging');
+  if (event.type === 'pointercancel') {
+    return;
+  }
+  if (done.type === 'tap' && event.timeStamp - done.time < 500) {
+    if (done.onImage || isZoomed()) {
+      tapImage(point);
+    } else {
+      viewer.close();
+    }
+  } else if (done.type === 'swipe') {
+    const dx = point.x - done.startX;
+    const dy = point.y - done.startY;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) {
+      stepViewer(dx < 0 ? 1 : -1);
+    }
+  }
+}
+
+viewerStage.addEventListener('pointerup', endPointer);
+viewerStage.addEventListener('pointercancel', endPointer);
+
+viewerStage.addEventListener('wheel', (event) => {
+  if (zoom.image === null) {
+    return;
+  }
+  event.preventDefault();
+  const point = stagePoint(event);
+  const unit = event.deltaMode === 1 ? 40 : 1;
+  const dx = (event.shiftKey && event.deltaX === 0 ? event.deltaY : event.deltaX) * unit;
+  const dy = (event.shiftKey ? 0 : event.deltaY) * unit;
+  if (event.ctrlKey) {
+    zoomAt(zoom.scale * Math.exp(-dy * 0.01), point.x, point.y, false);
+    return;
+  }
+  if (event.timeStamp < wheelLock) {
+    return;
+  }
+  if (isZoomed() === false) {
+    if (Math.abs(dy) <= Math.abs(dx)) {
+      return;
+    }
+    zoomAt(readZoom(), point.x, point.y, true);
+    wheelLock = event.timeStamp + 400;
+    return;
+  }
+  zoom.x -= dx;
+  zoom.y -= dy;
+  placeImage(false);
+}, { passive: false });
+
+viewerStage.addEventListener('gesturestart', (event) => {
+  event.preventDefault();
+});
+
+zoomIn.addEventListener('click', () => {
+  zoomCenter(Math.max(zoom.scale * 1.5, isZoomed() ? 0 : readZoom()));
+});
+zoomOut.addEventListener('click', () => {
+  zoomCenter(zoom.scale / 1.5);
+});
+zoomLevel.addEventListener('click', () => {
+  zoomCenter(zoom.fit);
+});
+
+window.addEventListener('resize', () => {
+  if (viewer.open) {
+    fitImage(true);
+  }
+});
+
+openButton.addEventListener('click', () => {
+  openViewer(0);
+});
 viewerPrev.addEventListener('click', () => {
   stepViewer(-1);
 });
@@ -1494,17 +1847,37 @@ viewer.addEventListener('click', (event) => {
 });
 
 viewer.addEventListener('keydown', (event) => {
+  const box = stageSize();
   if (event.key === 'Escape') {
     event.stopPropagation();
+    if (isZoomed()) {
+      event.preventDefault();
+      zoomCenter(zoom.fit);
+    }
   } else if (event.key === 'ArrowLeft') {
     stepViewer(-1);
   } else if (event.key === 'ArrowRight') {
     stepViewer(1);
+  } else if ((event.key === 'ArrowDown' || event.key === 'ArrowUp' || (event.key === ' ' && event.target.closest('button, a') === null)) && isZoomed()) {
+    event.preventDefault();
+    const step = (event.key === 'ArrowUp' || event.shiftKey ? 1 : -1) * box.height * (event.key === ' ' ? 0.8 : 0.25);
+    zoom.y += step;
+    placeImage(true);
+  } else if ((event.key === '+' || event.key === '=') && zoom.image !== null) {
+    zoomCenter(zoom.scale * 1.5);
+  } else if (event.key === '-' && zoom.image !== null) {
+    zoomCenter(zoom.scale / 1.5);
+  } else if (event.key === '0' && zoom.image !== null) {
+    zoomCenter(zoom.fit);
   }
 });
 
 viewer.addEventListener('close', () => {
   viewerStage.replaceChildren();
+  zoom.image = null;
+  pointers.clear();
+  gesture = null;
+  viewer.classList.remove('is-zoomed', 'is-dragging');
   if (smoother !== null) {
     smoother.paused(false);
   } else {

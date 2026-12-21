@@ -82,9 +82,9 @@
             <h2>Gallery</h2>
             <div class = "gallery-tabs">
                 <button type = "button" class = "gallery-tab" data-group = "trailer" aria-current = "true">Trailer</button>
-                <button type = "button" class = "gallery-tab" data-group = "art">Art<sup class = "gallery-count"></button>
-                <button type = "button" class = "gallery-tab" data-group = "comic">Comic<sup class = "gallery-count"></button>
-                <button type = "button" class = "gallery-tab" data-group = "ani">Ani<sup class = "gallery-count"></button>
+                <button type = "button" class = "gallery-tab" data-group = "art">Art</button>
+                <button type = "button" class = "gallery-tab" data-group = "comic">Comic</button>
+                <button type = "button" class = "gallery-tab" data-group = "ani">Ani</button>
             </div>
             <div class="gallery-carousel">
                 <img alt = "" class = "gallery-blur" aria-hidden = "true" draggable="false">
@@ -110,8 +110,14 @@
                 </button>
             </div>
             <ul class = "gallery-list">
-                <li data-group = "trailer" data-youtube = "" data-date = "" data-full = "images/gallery-2.webp" data-srcset = "images/gallery-2-800.webp 800w, images/gallery-2.webp 1300w">
-                    <button type = "button" class = "gallery-pick"><img src = "images/gallery-2-800.webp" alt = "Shorekeeper character trailer" class = "gallery-thumb" draggable="false"><span class = "item-title">[Chờ nội dung từ wiki]</span></button>
+                <li data-group = "trailer" data-youtube = "FQEyNpQnK60" data-date = "2024-09-27" data-full = "images/gallery-2.webp" data-srcset = "images/gallery-2-800.webp 800w, images/gallery-2.webp 1300w">
+                    <button type = "button" class = "gallery-pick"><img src = "images/gallery-2-800.webp" alt = "Shorekeeper character trailer" class = "gallery-thumb" draggable="false"><span class = "item-title">Resonator Showcase | The Beginning of our Story</span></button>
+                </li>
+                <li data-group = "trailer" data-youtube = "ZmKJfAzCMqo" data-date = "2024-10-2" data-full = "images/cinematic.jpg" data-srcset = "images/cinematic.jpg 800w, images/cinematic.jpg 1300w">
+                    <button type = "button" class = "gallery-pick"><img src = "images/cinematic.jpg" alt = "Shorekeeper character trailer" class = "gallery-thumb" draggable="false"><span class = "item-title">Story Cinemtic | Echoing</span></button>
+                </li>
+                <li data-group = "trailer" data-youtube = "TpQZHC9x0VE" data-date = "2024-10-12" data-full = "images/Midnight-Podcast.jpg" data-srcset = "images/Midnight-Podcast.jpg 800w, images/Midnight-Podcast.jpg 1300w">
+                    <button type = "button" class = "gallery-pick"><img src = "images/Midnight-Podcast.jpg" alt = "Shorekeeper character trailer" class = "gallery-thumb" draggable="false"><span class = "item-title">Midnight Podcast | The Shorekeeper</span></button>
                 </li>
                 <li data-group = "art" data-date = "" data-full = "images/30.webp" data-srcset = "images/30-800.webp 800w, images/30-1200.webp 1200w, images/30.webp 1700w">
                     <button type = "button" class = "gallery-pick"><img src = "images/30-800.webp" alt = "Shorekeeper splash art" class = "gallery-thumb" draggable="false"><span class = "item-title">Splash Art</span></button>
@@ -119,8 +125,11 @@
                 <li data-group = "art" data-date = "" data-full = "images/gallery-3.webp" data-srcset = "images/gallery-3-800.webp 800w, images/gallery-3-1200.webp 1200w, images/gallery-3.webp 2400w">
                     <button type = "button" class = "gallery-pick"><img src = "images/gallery-3-800.webp" alt = "Shorekeeper birthday art" class = "gallery-thumb" draggable="false"><span class = "item-title">[Chờ nội dung từ wiki]</span></button>
                 </li>
-                <li data-group = "comic" data-author = "" data-link = "" data-pages = "">
-                    <button type = "button" class = "gallery-pick"><span class = "item-title">[Chờ tên truyện từ tác giả]</span></button>
+                <li data-group = "comic" data-pages = "images/Her Story 2.jpg">
+                    <button type = "button" class = "gallery-pick"><img src = "images/Her Story 2.jpg" alt = "Trick or Treat comic" class = "gallery-thumb" draggable="false"><span class = "item-title">Trick or Treat</span></button>
+                </li>
+                <li data-group = "comic" data-pages = "images/Her Story 3.jpg">
+                    <button type = "button" class = "gallery-pick"><img src = "images/Her Story 3.jpg" alt = "Mother? comic" class = "gallery-thumb" draggable="false"><span class = "item-title">Mother?</span></button>
                 </li>
                 <li data-group = "ani" data-youtube = "" data-date = "" data-full = "images/gallery-4.webp" data-srcset = "images/gallery-4-800.webp 800w, images/gallery-4.webp 1300w">
                     <button type = "button" class = "gallery-pick"><img src = "images/gallery-4-800.webp" alt = "Shorekeeper Animation Art" class = "gallery-thumb" draggable="false"><span class = "item-title">[Chờ nội dung từ wiki]</span></button>
@@ -340,58 +349,6 @@
             <div class="horizon-sky"></div>
             <div class="horizon-sea"></div>
             <div class="horizon-sun"></div>
-        </div>
-        <div class="horizon-water">
-            <svg class="horizon-plane" viewBox="0 0 1000 700">
-                <defs>
-                    <linearGradient id="moon-fade" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0" stop-color="#fff6e2" stop-opacity="0.9"/>
-                        <stop offset="0.35" stop-color="#ead3a0" stop-opacity="0.35"/>
-                        <stop offset="0.8" stop-color="#e6cf98" stop-opacity="0"/>
-                    </linearGradient>
-                    <linearGradient id="moon-side" x1="440" y1="0" x2="560" y2="0" gradientUnits="userSpaceOnUse">
-                        <stop offset="0" stop-color="#fff" stop-opacity="0"/>
-                        <stop offset="0.5" stop-color="#fff"/>
-                        <stop offset="1" stop-color="#fff" stop-opacity="0"/>
-                    </linearGradient>
-                    <mask id="moon-edge">
-                        <rect width="1000" height="700" fill="url(#moon-side)"/>
-                    </mask>
-                    <filter id="horizon-ripple" x="-50%" y="0" width="200%" height="1" color-interpolation-filters="sRGB">
-                        <feTurbulence type="fractalNoise" baseFrequency="0.006 0.14" numOctaves="2" seed="3" result="waves"/>
-                        <feDisplacementMap in="SourceGraphic" in2="waves" scale="90" xChannelSelector="R" yChannelSelector="G"/>
-                        <feGaussianBlur stdDeviation="0.6 0.3"/>
-                    </filter>
-                    <linearGradient id="sparkle-fade" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0" stop-color="#fff6e2"/>
-                        <stop offset="0.25" stop-color="#ead3a0" stop-opacity="0.75"/>
-                        <stop offset="0.7" stop-color="#e6cf98" stop-opacity="0.12"/>
-                        <stop offset="1" stop-color="#e6cf98" stop-opacity="0"/>
-                    </linearGradient>
-                    <linearGradient id="sparkle-side" x1="420" y1="0" x2="580" y2="0" gradientUnits="userSpaceOnUse">
-                        <stop offset="0" stop-color="#fff" stop-opacity="0"/>
-                        <stop offset="0.5" stop-color="#fff"/>
-                        <stop offset="1" stop-color="#fff" stop-opacity="0"/>
-                    </linearGradient>
-                    <mask id="sparkle-edge">
-                        <rect width="1000" height="700" fill="url(#sparkle-side)"/>
-                    </mask>
-                    <filter id="horizon-sparkle" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
-                        <feTurbulence type="fractalNoise" baseFrequency="0.03 0.16" numOctaves="2" seed="7" result="waves"/>
-                        <feColorMatrix in="waves" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1 0 0 0 0" result="height"/>
-                        <feComponentTransfer in="height" result="crests">
-                            <feFuncA type="table" tableValues="0 0 0 0 0 0.6 1"/>
-                        </feComponentTransfer>
-                        <feComposite in="SourceGraphic" in2="crests" operator="in"/>
-                    </filter>
-                </defs>
-                <g filter="url(#horizon-ripple)" opacity="0.55">
-                    <rect x="440" y="0" width="120" height="700" fill="url(#moon-fade)" mask="url(#moon-edge)"/>
-                </g>
-                <g mask="url(#sparkle-edge)">
-                    <rect x="420" y="0" width="160" height="700" fill="url(#sparkle-fade)" filter="url(#horizon-sparkle)"/>
-                </g>
-            </svg>
         </div>
         <div class="horizon-line"></div>
     </div>
