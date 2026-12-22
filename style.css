@@ -463,6 +463,7 @@ nav ul {
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
+    line-clamp: 2;
     overflow: hidden;
     font-size: 0.85rem;
     line-height: 1.35;
@@ -648,8 +649,7 @@ nav ul {
   right: 0;
 }
 
-.horizon-glow,
-.horizon-water {
+.horizon-glow {
   opacity: 0;
   will-change: opacity;
 }
@@ -682,23 +682,6 @@ nav ul {
   height: 170px;
   background-image: radial-gradient(24% 100% at 50% 0%, rgb(212 176 106 / 0.18), transparent 80%);
 }
- 
-.horizon-water {
-  top: 0;
-  perspective: 500px;
-  perspective-origin: 50% 0;
-}
- 
-.horizon-plane {
-  position: absolute;
-  left: calc(50% - 500px);
-  top: 0;
-  width: 1000px;
-  height: 700px;
-  transform-origin: 50% 0;
-  transform: rotateX(81deg);
-}
-
  
 .horizon-line {
   top: 0;
@@ -1210,6 +1193,7 @@ figcaption {
     overflow: hidden;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
+    line-clamp: 2;
     font-size: 0.9rem;
     line-height: 1.3;
     transition: transform var(--duration-2) var(--ease-standard);
