@@ -21,16 +21,10 @@ for (let i = 0; i < screens.length; i++) {
  
  
 const navLinks = document.querySelectorAll('nav a');
- 
-function updateCurrentLink() {
-  const line = window.innerHeight / 3;
-  let current = navLinks[0];
-  for (const link of navLinks) {
-    const screen = document.querySelector(link.getAttribute('href'));
-    if (screen.getBoundingClientRect().top <= line) {
-      current = link;
-    }
-  }
+const navTargets = [...navLinks].map((link) => document.querySelector(link.getAttribute('href')));
+let linkLocked = false;
+
+function markLink(current) {
   for (const link of navLinks) {
     if (link === current) {
       link.setAttribute('aria-current', 'location');
@@ -39,9 +33,34 @@ function updateCurrentLink() {
     }
   }
 }
+
+function updateCurrentLink() {
+  if (linkLocked) {
+    return;
+  }
+  const line = window.innerHeight / 3;
+  let current = navLinks[0];
+  for (let i = 0; i < navLinks.length; i++) {
+    if (navTargets[i].getBoundingClientRect().top <= line) {
+      current = navLinks[i];
+    }
+  }
+  markLink(current);
+}
+
+function markScreen(screen) {
+  const link = navLinks[navTargets.indexOf(screen)];
+  if (link !== undefined) {
+    markLink(link);
+  }
+}
  
 updateCurrentLink();
-window.addEventListener('scroll', updateCurrentLink);
+window.addEventListener('scroll', () => {
+  if (smoother === null) {
+    updateCurrentLink();
+  }
+});
 
 let smoother = null;
 let pager = null;
@@ -52,9 +71,7 @@ function scrollToScreen(screen) {
     screen.scrollIntoView();
     return;
   }
-  if (screenTimeline !== null) {
-    screenTimeline.progress(1);
-  }
+  finishScreen();
   let position = 'top ' + headerSpace;
   if (pager !== null && pager.isEnabled) {
     position = 'top top';
@@ -96,7 +113,6 @@ const horizonLine = horizon.querySelector('.horizon-line');
 const horizonDusk = horizon.querySelector('.horizon-dusk');
 const horizonDeep = horizon.querySelector('.horizon-deep');
 const horizonGlow = horizon.querySelector('.horizon-glow');
-const horizonWater = horizon.querySelector('.horizon-water');
 
 
 function nearestScreen() {
@@ -111,107 +127,164 @@ function nearestScreen() {
 }
  
 let screenTarget = 0;
+let screenIndex = 0;
 let screenTop = 0;
 let screenDone = null;
-let screenMove = null;
-let horizonShade = horizonDeep;
-let horizonEdge = 0;
-const look = { glow: 0, line: 0, shade: 1 };
+let settleTween = null;
+// Bản v2 (đánh giá thẩm mỹ 19/12): bớt chồng chữ giữa hai màn.
+// screenZoom 1.04 -> 1.015: bớt chuyển động phóng to chạy cùng lúc với vạch quét dọc.
+// screenEdge 90 -> 40: dải mờ ở mép màn cũ hẹp lại, chữ hai màn ít chồng nhau hơn.
+// Bản v3 (19/12): bỏ hẳn mặt nước dưới vạch, chỉ giữ vạch, quầng sáng và điểm sáng của đường chân trời.
+const screenZoom = 1.015;
+const screenEdge = 40;
+const look = { sweep: 0, glow: 0, line: 0, shade: 0, veil: 0 };
 
-function placeHorizon(edge, down) {
-  horizonEdge = edge;
-  horizonShade = down ? horizonDeep : horizonDusk;
-  look.glow = 0;
-  look.line = 0;
-  look.shade = 1;
-  gsap.set(horizon, { y: screens[edge].offsetTop });
-  gsap.set(horizonLine, { scaleX: 0.12 });
-  gsap.set([horizonDusk, horizonDeep], { opacity: 0 });
-}
+// Lớp che màn cũ: một tấm cùng màu nền đặt trong màn cũ, đậm dần trong 0,2 giây đầu,
+// nên chữ và thẻ của màn cũ tắt gần hết trước khi vạch chân trời đi tới chúng.
+// Vạch vẫn quét qua như cũ, nhưng chỉ còn lộ màn mới, không còn hai lớp chữ chồng lên nhau.
+// Tấm che nằm trong màn cũ nên cũng bị mặt nạ của màn cũ cắt theo vạch.
+const screenVeil = document.createElement('div');
+screenVeil.className = 'screen-veil';
+screenVeil.setAttribute('aria-hidden', 'true');
+Object.assign(screenVeil.style, {
+  position: 'absolute',
+  inset: '0',
+  zIndex: '9999',
+  pointerEvents: 'none',
+  opacity: '0',
+  willChange: 'opacity'
+});
+const setHorizonY = gsap.quickSetter(horizon, 'y', 'px');
 
-function screenSpeed() {
-  const { change, duration, ease } = screenMove;
-  const p = gsap.utils.clamp(0.01, 0.99, screenTimeline.time() / duration);
-  return (ease(p + 0.01) - ease(p - 0.01)) / 0.02 * change / duration;
-}
-
-function planMove(change, moving) {
-  if (moving === false) {
-    return { change, duration: 0.7, ease: gsap.parseEase('power2.inOut') };
+function finishScreen() {
+  if (settleTween !== null) {
+    settleTween.progress(1);
   }
-  const duration = gsap.utils.clamp(0.7, 1.2, Math.abs(change) / window.innerHeight * 0.6);
-  const push = change === 0 ? 0 : gsap.utils.clamp(-1, 3, screenSpeed() * duration / change);
-  const ease = (p) => push * p * (1 - p) * (1 - p) + p * p * (3 - 2 * p);
-  return { change, duration, ease };
+  if (screenTimeline !== null) {
+    screenTarget = screenIndex;
+    screenTimeline.progress(1);
+  }
 }
 
+// Chuyển màn kiểu hòa tan tại chỗ (Wuthering Waves): trang nhảy thẳng tới màn đích một lần,
+// màn cũ được nâng lên phủ đúng chỗ cũ rồi bị đường chân trời quét qua để lộ màn mới.
+// Trong lúc chuyển không có cuộn, nên ScrollTrigger và sự kiện scroll chỉ chạy một lần.
 function goToScreen(index, from = nearestScreen(), done = null) {
-  const moving = screenTimeline !== null;
-  const origin = moving ? screenTarget : from;
-  if (screenDone !== null || index < 0 || index >= screens.length || index === origin) {
+  if (index < 0 || index >= screens.length) {
     return;
   }
   const target = screens[index];
-  const top = target.classList.contains('is-open') ? target.offsetTop - parseFloat(headerSpace) : target.offsetTop;
-  history.replaceState(null, '', '#' + target.id);
-  const edge = Math.max(origin, index);
-  const down = index > origin;
-  const start = smoother.scrollTop();
-  screenMove = planMove(top - start, moving);
-  const { change, duration, ease } = screenMove;
-  let swapAt = 0;
-  if (moving) {
-    screenTimeline.kill();
-    const oldTop = screens[horizonEdge].offsetTop;
-    while (edge !== horizonEdge && swapAt < duration) {
-      const y = start + change * ease(swapAt / duration);
-      if (oldTop <= y || oldTop >= y + window.innerHeight) {
-        break;
-      }
-      swapAt += 0.01;
+  if (screenTimeline !== null) {
+    if (screenDone !== null || done !== null || index === screenTarget) {
+      return;
     }
-  } else {
-    placeHorizon(edge, down);
+    screenTarget = index;
+    screenTimeline.timeScale(2);
+    history.replaceState(null, '', '#' + target.id);
+    markScreen(target);
+    return;
   }
-  const rest = duration - swapAt;
+  if (index === from) {
+    return;
+  }
+  if (settleTween !== null) {
+    settleTween.kill();
+    settleTween = null;
+  }
+  const old = screens[from];
+  const top = target.classList.contains('is-open') ? target.offsetTop - parseFloat(headerSpace) : target.offsetTop;
+  const height = window.innerHeight;
+  const down = index > from;
+  const slice = gsap.utils.clamp(0, Math.max(old.offsetHeight - height, 0), smoother.scrollTop() - old.offsetTop);
+  const dim = down ? horizonDusk : horizonDeep;
+  history.replaceState(null, '', '#' + target.id);
+  linkLocked = true;
+  markScreen(target);
+  screenIndex = index;
   screenTarget = index;
   screenTop = top;
   screenDone = done;
+  smoothContent.classList.add('is-scrolling');
+
+  gsap.set(old, {
+    y: top - old.offsetTop - slice,
+    position: 'relative',
+    zIndex: 4,
+    backgroundColor: getComputedStyle(document.body).backgroundColor,
+    willChange: 'transform'
+  });
+  gsap.set(target, {
+    scale: screenZoom,
+    transformOrigin: '50% ' + (top - target.offsetTop + height / 2) + 'px',
+    willChange: 'transform'
+  });
+  look.sweep = 0;
+  look.glow = 0;
+  look.line = 0;
+  look.shade = 0;
+  look.veil = 0;
+  screenVeil.style.backgroundColor = getComputedStyle(document.body).backgroundColor;
+  screenVeil.style.opacity = '0';
+  old.appendChild(screenVeil);
+  gsap.set([horizonDusk, horizonDeep], { opacity: 0 });
+  gsap.set(horizonLine, { scaleX: 0.12 });
+
+  const draw = () => {
+    const travel = look.sweep * (height + screenEdge);
+    const line = down ? height - travel : travel;
+    setHorizonY(top + line);
+    const edge = slice + line;
+    const mask = down
+      ? 'linear-gradient(to bottom, #000 ' + edge + 'px, transparent ' + (edge + screenEdge) + 'px)'
+      : 'linear-gradient(to bottom, transparent ' + (edge - screenEdge) + 'px, #000 ' + edge + 'px)';
+    old.style.maskImage = mask;
+    old.style.webkitMaskImage = mask;
+    horizonGlow.style.opacity = look.glow;
+    horizonLine.style.opacity = look.glow * look.line;
+    dim.style.opacity = look.shade;
+    screenVeil.style.opacity = look.veil;
+  };
+  draw();
+
   screenTimeline = gsap.timeline({
-    onUpdate: () => {
-      horizonGlow.style.opacity = look.glow;
-      horizonWater.style.opacity = look.glow;
-      horizonLine.style.opacity = look.glow * look.line;
-      horizonShade.style.opacity = look.glow * look.shade;
-    },
+    onUpdate: draw,
     onComplete: () => {
       screenTimeline = null;
+      screenVeil.remove();
+      old.style.removeProperty('mask-image');
+      old.style.removeProperty('-webkit-mask-image');
+      gsap.set(old, { clearProps: 'transform,position,zIndex,backgroundColor,willChange' });
+      gsap.set(target, { clearProps: 'transform,transformOrigin,willChange' });
+      gsap.set([horizonGlow, horizonLine, horizonDusk, horizonDeep], { opacity: 0 });
+      const finish = screenDone;
       screenDone = null;
-      if (done !== null) {
-        done();
+      if (finish !== null) {
+        finish();
       }
+      if (screenTarget !== index) {
+        goToScreen(screenTarget, index);
+        return;
+      }
+      linkLocked = false;
+      smoothContent.classList.remove('is-scrolling');
+      updateCurrentLink();
+      updatePaging();
     }
   });
-  screenTimeline.to(smoother, { scrollTop: top, duration, ease }, 0);
-  if (moving && edge !== horizonEdge) {
-    if (swapAt > 0) {
-      const fade = Math.min(swapAt, 0.3);
-      screenTimeline
-        .to(look, { shade: 0, duration: swapAt }, 0)
-        .to(look, { glow: 0, duration: fade }, swapAt - fade);
-    }
-    if (rest < 0.3) {
-      return;
-    }
-    screenTimeline.call(placeHorizon, [edge, down], swapAt);
-    swapAt += 0.001;
-  }
+  // Hai pha, không chồng chữ: 0 tới 0,2 giây màn cũ tắt (tấm che đậm tới 0,92);
+  // từ 0,08 giây vạch quét 0,62 giây để lộ màn mới. Tổng vẫn khoảng 0,7 giây như bản trước.
   screenTimeline
-    .to(look, { glow: 1, duration: 0.15 }, swapAt)
-    .to(look, { shade: 0, duration: rest, ease: 'power2.inOut' }, swapAt)
-    .to(horizonLine, { scaleX: 1, duration: rest * 0.49, ease: 'power2.out' }, swapAt)
-    .to(look, { line: 1, duration: rest * 0.49, ease: 'power2.out' }, swapAt)
-    .to(look, { glow: 0, duration: rest * 0.43, ease: 'power1.in' }, swapAt + rest * 0.6);
+    .to(look, { veil: 0.92, duration: 0.2, ease: 'power1.out' }, 0)
+    .to(look, { sweep: 1, duration: 0.62, ease: 'power2.inOut' }, 0.08)
+    .to(target, { scale: 1, duration: 0.7, ease: 'power2.out' }, 0)
+    .to(look, { glow: 1, duration: 0.15 }, 0)
+    .to(look, { shade: 0.8, duration: 0.4, ease: 'power1.out' }, 0)
+    .to(horizonLine, { scaleX: 1, duration: 0.34, ease: 'power2.out' }, 0)
+    .to(look, { line: 1, duration: 0.34, ease: 'power2.out' }, 0)
+    .to(look, { glow: 0, duration: 0.2, ease: 'power1.in' }, 0.5);
+  // Nhảy tới màn đích sau khi đã có screenTimeline, để các trình nghe cuộn biết đang chuyển màn.
+  smoother.scrollTop(top);
+  ScrollTrigger.update();
 }
 
 function warmTransition() {
@@ -219,7 +292,7 @@ function warmTransition() {
     return;
   }
   const index = nearestScreen();
-  const parts = [horizonGlow, horizonWater, horizonLine, horizonDusk, horizonDeep];
+  const parts = [horizonGlow, horizonLine, horizonDusk, horizonDeep];
   gsap.set(horizon, { y: screens[index].offsetTop + window.innerHeight / 2 });
   gsap.set(parts, { opacity: 0.01 });
   setTimeout(() => {
@@ -236,15 +309,22 @@ document.addEventListener('visibilitychange', () => {
 });
 
 function settlePage() {
-  if (pager === null || pager.isEnabled === false || screenTimeline !== null) {
+  if (pager === null || pager.isEnabled === false || screenTimeline !== null || settleTween !== null) {
     return;
   }
   const index = nearestScreen();
   const target = screens[index];
   const top = target.classList.contains('is-open') ? target.offsetTop - parseFloat(headerSpace) : target.offsetTop;
-  const gap = smoother.scrollTop() - top;
-  if (Math.abs(gap) > 2) {
-    goToScreen(index, gap > 0 ? Math.min(index + 1, screens.length - 1) : Math.max(index - 1, 0));
+  if (Math.abs(smoother.scrollTop() - top) > 2) {
+    screenTop = top;
+    settleTween = gsap.to(smoother, {
+      scrollTop: top,
+      duration: 0.45,
+      ease: 'power2.out',
+      onComplete: () => {
+        settleTween = null;
+      }
+    });
   }
 }
 
@@ -253,19 +333,43 @@ function stepScreen(step) {
   goToScreen(current + step);
 }
 
+let pageTime = 0;
+
 function wheelPage(step) {
   const ready = wheelReady;
   wheelReady = false;
   if (ready) {
+    pageTime = performance.now();
     stepScreen(step);
   }
 }
  
 let lastWheel = 0;
+let wheelPeak = 0;
+let wheelSize = 0;
+let wheelFading = false;
 
-window.addEventListener('wheel', () => {
-  lastWheel = performance.now();
-}, { passive: true });
+// Touchpad: quán tính của một cú vuốt nhỏ dần. Nếu đang nhỏ dần mà độ lớn bỗng tăng gấp đôi
+// thì đó là một cú vuốt mới, nên cho lật tiếp mà không chờ 0,2 giây im lặng.
+// capture: true để chạy trước trình nghe của pager.
+window.addEventListener('wheel', (event) => {
+  const now = performance.now();
+  const size = Math.abs(event.deltaY);
+  if (now - lastWheel > 200) {
+    wheelPeak = 0;
+    wheelFading = false;
+  } else if (wheelFading && size >= 30 && size > wheelSize * 2 && now - pageTime > 300) {
+    wheelReady = true;
+    wheelPeak = 0;
+    wheelFading = false;
+  }
+  wheelPeak = Math.max(wheelPeak, size);
+  if (size < wheelPeak * 0.5) {
+    wheelFading = true;
+  }
+  wheelSize = size;
+  lastWheel = now;
+}, { passive: true, capture: true });
 
 function openInView(screen) {
   if (screen.classList.contains('is-open') === false) {
@@ -1352,6 +1456,11 @@ function startAuto() {
     return;
   }
   autoTimer = setInterval(() => {
+    // Đang chuyển màn thì không đổi ảnh: ảnh mờ dần 0,4 giây của showSlide() sẽ nháy
+    // trên màn Gallery cũ đang tắt hay màn Gallery mới đang hiện (bản v4, 19/12).
+    if (screenTimeline !== null) {
+      return;
+    }
     showSlide(currentSlide + 1);
   }, 5000);
 }
@@ -4384,6 +4493,9 @@ if (reduceMotion === false) {
   smoother = ScrollSmoother.create({
     smooth: 1,
     onUpdate: () => {
+      if (screenTimeline !== null) {
+        return;
+      }
       updateCurrentLink();
       if (document.querySelector('.screen.is-open') !== null) {
         updatePaging();
