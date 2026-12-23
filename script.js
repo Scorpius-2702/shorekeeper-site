@@ -99,6 +99,11 @@ for (const link of document.querySelectorAll('a[href^="#"]')) {
       goToScreen([...screens].indexOf(target));
       return;
     }
+    const from = middleScreen();
+    if (target !== screens[from] && screensFit()) {
+      goToScreen([...screens].indexOf(target), from);
+      return;
+    }
     smoother.scrollTo(target, true, 'top ' + headerSpace);
 
   });
@@ -195,7 +200,9 @@ function goToScreen(index, from = nearestScreen(), done = null) {
   const top = target.classList.contains('is-open') ? target.offsetTop - parseFloat(headerSpace) : target.offsetTop;
   const height = window.innerHeight;
   const down = index > from;
-  const slice = gsap.utils.clamp(0, Math.max(old.offsetHeight - height, 0), smoother.scrollTop() - old.offsetTop);
+  const above = old.classList.contains('is-open') ? -parseFloat(headerSpace) : 0;
+  const offset = above < 0 ? -old.getBoundingClientRect().top : smoother.scrollTop() - old.offsetTop;
+  const slice = gsap.utils.clamp(above, Math.max(old.offsetHeight - height, 0), offset);
   const dim = down ? horizonDusk : horizonDeep;
   history.replaceState(null, '', '#' + target.id);
   linkLocked = true;
@@ -353,9 +360,10 @@ let wheelFading = false;
 // thì đó là một cú vuốt mới, nên cho lật tiếp mà không chờ 0,2 giây im lặng.
 // capture: true để chạy trước trình nghe của pager.
 window.addEventListener('wheel', (event) => {
-  const now = performance.now();
+  const now = event.timeStamp;
   const size = Math.abs(event.deltaY);
   if (now - lastWheel > 200) {
+    wheelReady = true;
     wheelPeak = 0;
     wheelFading = false;
   } else if (wheelFading && size >= 30 && size > wheelSize * 2 && now - pageTime > 300) {
@@ -400,8 +408,129 @@ function updatePaging() {
   }
 }
  
+// Khi một mục con đang mở (Skills, Black Shores), pager tắt để phần đó cuộn được bên trong.
+// Các hàm dưới đây lo phần mép: cuộn tới mép trên hay mép dưới thì dừng lại,
+// cú lướt tiếp theo mới chuyển sang phần khác, bằng cùng hiệu ứng đường chân trời.
+// Story đang đọc có cách rời riêng (leaveStory), nên không đi qua đây.
+function middleScreen() {
+  const line = window.innerHeight / 2;
+  for (let i = 0; i < screens.length; i++) {
+    const box = screens[i].getBoundingClientRect();
+    if (box.top <= line && box.bottom > line) {
+      return i;
+    }
+  }
+  return nearestScreen();
+}
+
+function screensFit() {
+  if (pager === null) {
+    return false;
+  }
+  for (const screen of screens) {
+    let height = screen.offsetHeight;
+    if (screen === storyScreen) {
+      height = height - storyRead.offsetHeight;
+    } else if (screen.classList.contains('is-open')) {
+      continue;
+    }
+    if (height > window.innerHeight + 1) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function edgePaging() {
+  return pager !== null && pager.isEnabled === false && viewer.open === false
+    && pageHeader.classList.contains('menu-open') === false && screensFit();
+}
+
+function edgeOf(screen, step) {
+  if (step > 0) {
+    return screen.offsetTop + screen.offsetHeight - window.innerHeight;
+  }
+  return screen.classList.contains('is-open') ? screen.offsetTop - parseFloat(headerSpace) : screen.offsetTop;
+}
+
+function innerScroll(element, step) {
+  for (let box = element; box !== null && box !== document.body; box = box.parentElement) {
+    const style = getComputedStyle(box);
+    const room = box.scrollHeight - box.clientHeight;
+    if (room > 1 && (style.overflowY === 'auto' || style.overflowY === 'scroll')) {
+      const more = step > 0 ? box.scrollTop < room - 1 : box.scrollTop > 1;
+      if (more || style.overscrollBehaviorY === 'contain') {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+let edgeScreen = null;
+
+// Trả về true khi đã tự xử lý, tức là trình duyệt không cần cuộn nữa.
+function leaveAtEdge(step, distance, ready) {
+  const index = middleScreen();
+  const screen = screens[index];
+  edgeScreen = null;
+  if (screen === storyScreen && storyPart !== 'profile') {
+    return false;
+  }
+  const edge = edgeOf(screen, step);
+  const left = (edge - window.scrollY) * step;
+  const short = screen.offsetHeight <= window.innerHeight + parseFloat(headerSpace);
+  if (short === false && left > 1) {
+    if (distance < left) {
+      edgeScreen = screen;
+      return false;
+    }
+    window.scrollTo(0, edge);
+    return true;
+  }
+  if (ready) {
+    goToScreen(index + step, index);
+  }
+  return true;
+}
+
+window.addEventListener('wheel', (event) => {
+  if (event.ctrlKey || event.deltaY === 0 || Math.abs(event.deltaX) > Math.abs(event.deltaY) || edgePaging() === false) {
+    return;
+  }
+  if (screenTimeline !== null) {
+    event.preventDefault();
+    wheelReady = false;
+    return;
+  }
+  const step = Math.sign(event.deltaY);
+  const ready = wheelReady;
+  wheelReady = false;
+  if (innerScroll(event.target, step)) {
+    edgeScreen = null;
+    return;
+  }
+  const delta = event.deltaMode === 1 ? event.deltaY * 40 : event.deltaY;
+  if (leaveAtEdge(step, Math.abs(delta), ready)) {
+    event.preventDefault();
+  }
+}, { passive: false });
+
+// Trình duyệt cuộn mượt nên vài nấc lăn dồn lại có thể đi quá mép: kéo về đúng mép.
+window.addEventListener('scroll', () => {
+  if (edgeScreen === null || screenTimeline !== null || performance.now() - lastWheel > 300) {
+    return;
+  }
+  const top = edgeOf(edgeScreen, -1);
+  const bottom = Math.max(edgeOf(edgeScreen, 1), top);
+  const y = gsap.utils.clamp(top, bottom, window.scrollY);
+  if (Math.abs(y - window.scrollY) > 1) {
+    window.scrollTo(0, y);
+  }
+}, { capture: true });
+
 document.addEventListener('keydown', (event) => {
-  if (pager === null || pager.isEnabled === false) {
+  if (pager === null || event.defaultPrevented) {
     return;
   }
   if (event.target.closest('input, textarea, select') !== null) {
@@ -414,6 +543,16 @@ document.addEventListener('keydown', (event) => {
     step = -1;
   }
   if (step === 0) {
+    return;
+  }
+  if (pager.isEnabled === false) {
+    if (edgePaging() === false || innerScroll(event.target, step)) {
+      return;
+    }
+    const distance = event.key.startsWith('Page') ? window.innerHeight * 0.9 : 40;
+    if (screenTimeline !== null || leaveAtEdge(step, distance, event.repeat === false)) {
+      event.preventDefault();
+    }
     return;
   }
   event.preventDefault();
@@ -1325,7 +1464,7 @@ function rowTitle(row) {
   return row.querySelector('.item-title').textContent.trim();
 }
 
-function showSlide(index) {
+function showSlide(index, follow = true) {
   if (groupRows.length === 0) {
     return;
   }
@@ -1384,6 +1523,10 @@ function showSlide(index) {
   if (reduceMotion === false) {
     gsap.fromTo([slide, slidePages, slideInfo], { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.4, ease: 'power1.out', overwrite: true });
   }
+  if (follow) {
+    aimStrip(currentSlide);
+  }
+  wakeStrip();
 }
 
 function showGroup(group) {
@@ -1398,6 +1541,9 @@ function showGroup(group) {
   for (const row of galleryRows) {
     row.hidden = row.dataset.group !== group;
   }
+  galleryList.scrollLeft = 0;
+  currentSlide = 0;
+  measureStrip();
   showSlide(0);
 }
 
@@ -1458,10 +1604,10 @@ function startAuto() {
   autoTimer = setInterval(() => {
     // Đang chuyển màn thì không đổi ảnh: ảnh mờ dần 0,4 giây của showSlide() sẽ nháy
     // trên màn Gallery cũ đang tắt hay màn Gallery mới đang hiện (bản v4, 19/12).
-    if (screenTimeline !== null) {
+    if (screenTimeline !== null || stripInUse()) {
       return;
     }
-    showSlide(currentSlide + 1);
+    showSlide(currentSlide + 1, strip.lit === currentSlide);
   }, 5000);
 }
  
@@ -1526,6 +1672,507 @@ carousel.addEventListener('click', (event) => {
     openViewer(0);
   }
 });
+
+const galleryList = document.querySelector('.gallery-list');
+const stripBar = document.querySelector('.strip-bar');
+const stripPen = stripBar.getContext('2d');
+const stripBleed = 14;
+const stripHeight = 66;
+const stripWater = 44;
+const stripEdge = 30;
+const stripGold = '212 176 106';
+const stripCyan = '150 230 255';
+const stripBlue = '58 128 255';
+const stripViolet = '132 98 255';
+const strip = {
+  width: 0, max: 0, place: 0, goal: null, exact: 0, frame: 0, clock: 0,
+  holding: false, hold: 0, moved: false, pressed: -1, hover: -1, startX: 0, offset: 0,
+  lit: -1, pools: [], rings: [], dust: [],
+  x: 0, flap: 0, beat: 0, flow: 0, side: 1, face: 1, tilt: 0, travel: 0
+};
+const stripWings = [
+  { far: true, shape: new Path2D('M0 1C3 3 5 7 6 11C7 14 9 17 13 19C7 19.5 3.5 15 2.5 11C1.5 7 0 4 0 1Z'), rays: [[4.6, 11, 0.8]] },
+  { far: true, shape: new Path2D('M0 0C5-1 11-2 15 0L14 1.5L17.5 3C14 5.5 11 6 9 5.5L10 8C6 8 2 5 0 2Z'), rays: [[11, 1.6, 1.1], [7.6, 5, 0.8]] },
+  { far: true, shape: new Path2D('M0 0C4-5 8-10 14-14C19-18 23-21 28-27C27-21 24-17 21.5-14L23-13C20-10 18-8.5 17-8L18-6.5C13-4 6-1 1 1Z'), rays: [[15, -11.5, 1.3], [12, -6, 1]], fleck: [12.5, -10.5, -0.78] },
+  { far: false, shape: new Path2D('M0 1C-3 4-5 8-5 12C-5.5 15-7 18-10 21C-5 19.5-2.5 15-1.5 12C-0.5 8 0.5 4 0 1Z'), rays: [[-3.2, 12, 0.9]] },
+  { far: false, shape: new Path2D('M0 0C-6-3-12-4-16-2L-15-0.5L-19.5 0C-18 3-15 4-13 4L-14.5 6C-11 8-8 8-6.5 7.5L-8 10.5C-5 10-2 6 0 2Z'), rays: [[-12, 0.6, 1.2], [-8.4, 5, 0.9]] },
+  { far: false, shape: new Path2D('M0 0C-2-6-4-12-9-19C-10-22-11-25-13-29C-12.5-24-14-21-15-18L-13.6-17C-16-15-16.5-12-15.5-10L-17-8.5C-16-6-13-4.5-11-4C-7-2.5-3-1 0 1Z'), rays: [[-9.6, -15, 1.3], [-11, -8, 1.1]], fleck: [-8.4, -12.5, 1.05] }
+];
+const stripTails = [[-18, 0.5, -26, 5], [-9, 20, -16, 21], [16, 3, 23, 1]];
+
+function stripAt(share) {
+  return stripEdge + share * (strip.width - 2 * stripEdge);
+}
+
+function poolAt(index) {
+  return stripAt(index / (groupRows.length - 1));
+}
+
+function stripHash(value, scale) {
+  const wild = Math.sin(value) * scale;
+  return wild - Math.floor(wild);
+}
+
+function lightRow(index) {
+  strip.lit = index;
+  for (const row of galleryRows) {
+    row.classList.toggle('is-lit', row === groupRows[index]);
+  }
+}
+
+function measureStrip() {
+  strip.width = galleryList.clientWidth;
+  strip.max = galleryList.scrollWidth - strip.width;
+  stripBar.hidden = strip.max < 2;
+  if (stripBar.hidden) {
+    strip.goal = null;
+    lightRow(-1);
+    return;
+  }
+  const ratio = Math.min(window.devicePixelRatio, 2);
+  stripBar.width = Math.round((strip.width + stripBleed * 2) * ratio);
+  stripBar.height = Math.round((stripHeight + stripBleed) * ratio);
+  stripPen.setTransform(ratio, 0, 0, ratio, stripBleed * ratio, stripBleed * ratio);
+  strip.exact = galleryList.scrollLeft;
+  strip.place = gsap.utils.clamp(0, 1, strip.exact / strip.max);
+  strip.x = stripAt(strip.place);
+  strip.hover = -1;
+  strip.pools = groupRows.map(() => 0);
+  strip.rings = [];
+  strip.dust = [];
+  lightRow(Math.round(strip.place * (groupRows.length - 1)));
+  drawStrip();
+  wakeStrip();
+}
+
+function wakeStrip() {
+  if (strip.frame === 0 && stripBar.hidden === false) {
+    strip.clock = 0;
+    strip.frame = requestAnimationFrame(tickStrip);
+  }
+}
+
+function tickStrip(now) {
+  strip.frame = 0;
+  if (stripBar.hidden) {
+    return;
+  }
+  if (strip.clock === 0 || now - strip.clock > 70) {
+    strip.clock = now - 17;
+  }
+  let busy = true;
+  while (now - strip.clock >= 16) {
+    strip.clock += 1000 / 60;
+    busy = moveStrip();
+  }
+  drawStrip();
+  if (busy) {
+    strip.frame = requestAnimationFrame(tickStrip);
+  }
+}
+
+function aimStrip(index) {
+  if (stripBar.hidden === false) {
+    strip.goal = index / (groupRows.length - 1) * strip.max;
+    wakeStrip();
+  }
+}
+
+function moveStrip() {
+  let busy = strip.holding;
+  if (Math.abs(strip.exact - galleryList.scrollLeft) > 1.5) {
+    strip.exact = galleryList.scrollLeft;
+  }
+  if (strip.goal !== null) {
+    const left = strip.goal - strip.exact;
+    if (reduceMotion || Math.abs(left) < 0.4) {
+      strip.exact = strip.goal;
+      if (strip.holding === false) {
+        strip.goal = null;
+      }
+    } else {
+      strip.exact += left * (strip.holding ? 0.3 : 0.14);
+      busy = true;
+    }
+    galleryList.scrollLeft = strip.exact;
+  }
+  strip.place = gsap.utils.clamp(0, 1, strip.exact / strip.max);
+  const before = strip.x;
+  strip.x = stripAt(strip.place);
+  const near = Math.round(strip.place * (groupRows.length - 1));
+  if (near !== strip.lit) {
+    lightRow(near);
+  }
+  for (let i = 0; i < strip.pools.length; i++) {
+    const gap = Math.exp(-(((poolAt(i) - strip.x) / 30) ** 2)) - strip.pools[i];
+    strip.pools[i] += gap * (reduceMotion ? 1 : gap > 0 ? 0.3 : 0.035);
+    busy = busy || Math.abs(gap) > 0.02;
+  }
+  if (reduceMotion) {
+    return busy;
+  }
+  return flyStrip(strip.x - before, before) || busy;
+}
+
+function flyStrip(step, before) {
+  const speed = Math.abs(step);
+  strip.hold += ((strip.holding ? 1 : 0) - strip.hold) * 0.18;
+  strip.flap += (Math.min(1, speed / 9) - strip.flap) * (speed > 0.3 ? 0.16 : 0.045);
+  if (strip.flap < 0.012) {
+    strip.flap = 0;
+  }
+  strip.beat += 0.12 + strip.flap * 0.42;
+  strip.flow += strip.flap * 0.16;
+  if (speed > 0.6) {
+    strip.side = Math.sign(step);
+  }
+  strip.face += (strip.side - strip.face) * 0.2;
+  strip.tilt += (Math.min(speed * 0.03, 0.5) - strip.tilt) * 0.12;
+  for (let i = 0; i < strip.pools.length; i++) {
+    const x = poolAt(i);
+    if (Math.abs(before - x) > 0.001 && (before - x) * (strip.x - x) <= 0) {
+      strip.rings.push({ x: x, life: 1, turn: i });
+    }
+  }
+  strip.travel += speed;
+  while (strip.travel > 9) {
+    strip.travel -= 9;
+    strip.dust.push({
+      x: strip.x + (Math.random() - 0.7) * 18 * strip.side,
+      y: 24 + Math.random() * 10,
+      driftX: (Math.random() - 0.5) * 0.3,
+      driftY: 0.1 + Math.random() * 0.25,
+      size: 0.8 + Math.random() * 1.1,
+      color: Math.random() < 0.3 ? '255 232 170' : '200 238 255',
+      life: 1
+    });
+  }
+  for (const ring of strip.rings) {
+    ring.life -= 1 / 55;
+  }
+  for (const speck of strip.dust) {
+    speck.life -= 1 / 50;
+    speck.x += speck.driftX;
+    speck.y += speck.driftY;
+  }
+  strip.rings = strip.rings.filter((ring) => ring.life > 0);
+  strip.dust = strip.dust.filter((speck) => speck.life > 0).slice(-90);
+  return strip.flap > 0 || strip.rings.length > 0 || strip.dust.length > 0
+    || Math.abs(strip.face - strip.side) > 0.02 || Math.abs((strip.holding ? 1 : 0) - strip.hold) > 0.01;
+}
+
+function stripGlow(x, y, radius, color, alpha) {
+  const glow = stripPen.createRadialGradient(x, y, 0, x, y, radius);
+  glow.addColorStop(0, `rgb(${color} / ${alpha})`);
+  glow.addColorStop(0.45, `rgb(${color} / ${alpha * 0.32})`);
+  glow.addColorStop(1, `rgb(${color} / 0)`);
+  stripPen.fillStyle = glow;
+  stripPen.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+}
+
+function drawRing(x, y, wide, flat, dash, turn) {
+  stripPen.setLineDash(dash.map((part) => part * wide));
+  stripPen.lineDashOffset = turn;
+  stripPen.beginPath();
+  stripPen.ellipse(x, y, wide, wide * flat, 0, 0, Math.PI * 2);
+  stripPen.stroke();
+  stripPen.setLineDash([]);
+}
+
+function drawPool(index, wide, glow) {
+  const x = poolAt(index);
+  const y = stripWater + 7;
+  stripPen.save();
+  stripPen.translate(x, y);
+  stripPen.scale(1, 0.34);
+  stripGlow(0, 0, wide * 1.25, stripBlue, 0.22 + glow * 0.6);
+  stripGlow(0, 0, wide * 0.7, stripCyan, 0.05 + glow * 0.4);
+  stripPen.restore();
+  stripPen.fillStyle = `rgb(214 246 255 / ${0.3 + glow * 0.7})`;
+  for (let k = 0; k < 7; k++) {
+    const turn = stripHash((index + 1) * 12.9 + k * 78.2, 43758.5) * Math.PI * 2;
+    const far = Math.sqrt(stripHash((index + 1) * 39.3 + k * 11.1, 24634.6)) * wide * 0.75;
+    stripPen.fillRect(x + Math.cos(turn) * far, y + Math.sin(turn) * far * 0.32, 1.1, 1.1);
+  }
+  const outer = wide * (1 + glow * 0.14);
+  stripPen.lineWidth = 0.7 + glow * 0.4;
+  stripPen.strokeStyle = `rgb(206 238 255 / ${0.3 + glow * 0.65})`;
+  drawRing(x, y, outer, 0.27, [1.7, 0.4, 0.7, 0.55], index * 1.7 * outer);
+  stripPen.strokeStyle = `rgb(206 238 255 / ${0.2 + glow * 0.65})`;
+  drawRing(x, y, outer * 0.68, 0.27, [1.7, 0.4, 0.7, 0.55], (index * 2.9 + 1) * outer * 0.68);
+}
+
+function drawTrail(top) {
+  const paint = stripPen.createLinearGradient(0, 0, strip.x, 0);
+  paint.addColorStop(0, `rgb(${stripViolet} / 0)`);
+  paint.addColorStop(0.45, `rgb(${stripViolet} / 0.6)`);
+  paint.addColorStop(0.8, `rgb(${stripBlue} / 0.9)`);
+  paint.addColorStop(1, `rgb(${stripCyan} / 1)`);
+  stripPen.save();
+  stripPen.globalCompositeOperation = 'lighter';
+  stripPen.strokeStyle = paint;
+  for (let s = 0; s < 5; s++) {
+    const path = new Path2D();
+    for (let x = 0; x <= strip.x; x += 7) {
+      const free = 1 - Math.exp((x - strip.x) / 130);
+      const sway = Math.sin(x * (0.0105 + s * 0.0012) + s * 1.25 + strip.flow * (1 + s * 0.12)) * (3.6 + strip.flap * 5);
+      const fine = Math.sin(x * 0.031 + s * 2.1 - strip.flow * 1.7) * (0.7 + strip.flap * 1.6);
+      path.lineTo(x, gsap.utils.interpolate(top + 2, 29, free) + (sway + fine) * free);
+    }
+    path.lineTo(strip.x, top + 2);
+    if (s % 3 === 0) {
+      stripPen.lineWidth = 7;
+      stripPen.globalAlpha = 0.12 + strip.flap * 0.07;
+      stripPen.stroke(path);
+    }
+    stripPen.lineWidth = s === 2 ? 1.7 : 0.9;
+    stripPen.globalAlpha = s === 2 ? 1 : 0.6;
+    stripPen.stroke(path);
+  }
+  stripPen.restore();
+}
+
+function drawWings(open, alpha) {
+  const face = Math.abs(strip.face) < 0.2 ? 0.2 * strip.side : strip.face;
+  const light = stripPen.createRadialGradient(0, 0, 0.5, 0, 0, 27);
+  light.addColorStop(0, '#ffffff');
+  light.addColorStop(0.16, '#c9f5ff');
+  light.addColorStop(0.36, '#4fd0ff');
+  light.addColorStop(0.62, '#2b86ff');
+  light.addColorStop(0.85, '#3b4be0');
+  light.addColorStop(1, 'rgb(74 58 200 / 0.85)');
+  stripPen.save();
+  stripPen.scale(face, 1);
+  stripPen.rotate(strip.tilt);
+  stripPen.globalAlpha = alpha;
+  stripPen.lineCap = 'round';
+  for (const wing of stripWings) {
+    stripPen.save();
+    stripPen.scale(wing.far ? 0.34 + 0.66 * open : 0.4 + 0.6 * open, 1);
+    stripPen.rotate((wing.far ? 0.55 : -0.4) * (open - 0.86));
+    stripPen.fillStyle = light;
+    stripPen.fill(wing.shape);
+    stripPen.strokeStyle = 'rgb(108 150 255 / 0.75)';
+    stripPen.lineWidth = 0.5;
+    stripPen.stroke(wing.shape);
+    stripPen.fillStyle = 'rgb(255 255 255 / 0.88)';
+    for (const [x, y, wide] of wing.rays) {
+      const sideX = -y / Math.hypot(x, y) * wide;
+      const sideY = x / Math.hypot(x, y) * wide;
+      stripPen.beginPath();
+      stripPen.moveTo(0, 0);
+      stripPen.quadraticCurveTo(x * 0.5 + sideX, y * 0.5 + sideY, x, y);
+      stripPen.quadraticCurveTo(x * 0.5 - sideX, y * 0.5 - sideY, 0, 0);
+      stripPen.fill();
+    }
+    if (wing.fleck) {
+      stripPen.fillStyle = '#ffe071';
+      stripPen.beginPath();
+      stripPen.ellipse(wing.fleck[0], wing.fleck[1], 2.7, 1, wing.fleck[2], 0, Math.PI * 2);
+      stripPen.fill();
+    }
+    stripPen.restore();
+  }
+  stripPen.strokeStyle = 'rgb(92 128 255 / 0.9)';
+  stripPen.lineWidth = 0.8;
+  for (const [fromX, fromY, toX, toY] of stripTails) {
+    const sway = Math.sin(strip.beat + fromX) * 2.4;
+    const thin = fromX < 0 ? 0.4 + 0.6 * open : 0.34 + 0.66 * open;
+    const long = toX - fromX;
+    stripPen.beginPath();
+    stripPen.moveTo(fromX * thin, fromY);
+    stripPen.bezierCurveTo((fromX + long * 0.4) * thin, fromY + 2.5 + sway, (fromX + long * 0.7) * thin, toY - 2 - sway, toX * thin, toY + sway * 0.7);
+    stripPen.stroke();
+  }
+  stripGlow(0, 0, 7, '255 255 255', 0.95);
+  stripPen.restore();
+}
+
+function drawStar(x, y) {
+  stripGlow(x, y, 16, stripGold, 0.45);
+  stripPen.fillStyle = '#ffe7b0';
+  stripPen.beginPath();
+  for (let k = 0; k < 8; k++) {
+    const far = k % 2 === 1 ? 1.7 : k % 4 === 2 ? 5.3 : 8.5;
+    const turn = k * Math.PI / 4 - Math.PI / 2;
+    stripPen.lineTo(x + Math.cos(turn) * far, y + Math.sin(turn) * far);
+  }
+  stripPen.fill();
+}
+
+function drawStrip() {
+  const top = 20 - strip.hold * 1.5 + Math.sin(strip.beat) * 2 * strip.flap;
+  const wide = Math.min(24, (strip.width - 2 * stripEdge) / (groupRows.length - 1) * 0.42);
+  const mood = Math.min(strip.flap * 3, 1);
+  const open = gsap.utils.interpolate(0.9, 0.5 + 0.5 * Math.cos(strip.beat), mood * mood * (3 - 2 * mood));
+  stripPen.clearRect(-stripBleed, -stripBleed, strip.width + stripBleed * 2, stripHeight + stripBleed);
+
+  const lake = stripPen.createLinearGradient(0, stripWater, 0, stripHeight);
+  lake.addColorStop(0, 'rgb(28 62 190 / 0.3)');
+  lake.addColorStop(1, 'rgb(28 62 190 / 0)');
+  stripPen.fillStyle = lake;
+  stripPen.fillRect(0, stripWater, strip.width, stripHeight - stripWater);
+  const shore = stripPen.createLinearGradient(strip.x - 300, 0, strip.x + 300, 0);
+  shore.addColorStop(0, `rgb(${stripCyan} / 0.14)`);
+  shore.addColorStop(0.5, `rgb(${stripCyan} / 0.7)`);
+  shore.addColorStop(1, `rgb(${stripCyan} / 0.14)`);
+  stripPen.fillStyle = shore;
+  stripPen.fillRect(0, stripWater - 0.5, strip.width, 1);
+
+  drawTrail(top);
+  for (let i = 0; i < strip.pools.length; i++) {
+    drawPool(i, wide, Math.max(strip.pools[i], i === strip.hover ? 0.6 : 0));
+  }
+  stripPen.lineWidth = 0.9;
+  for (const ring of strip.rings) {
+    stripPen.strokeStyle = `rgb(224 246 255 / ${ring.life * 0.8})`;
+    drawRing(ring.x, stripWater + 7, wide * (2.5 - ring.life * ring.life * 1.5), 0.25, [1.9, 0.3, 0.8, 0.5], ring.turn * 9);
+  }
+
+  stripPen.save();
+  stripPen.beginPath();
+  stripPen.rect(-stripBleed, stripWater + 1, strip.width + stripBleed * 2, stripHeight);
+  stripPen.clip();
+  stripPen.translate(strip.x, stripWater + 11);
+  stripPen.scale(1, -0.45);
+  drawWings(open, 0.3);
+  stripPen.restore();
+  const sink = stripPen.createLinearGradient(0, stripHeight - 9, 0, stripHeight);
+  sink.addColorStop(0, 'rgb(0 0 0 / 0)');
+  sink.addColorStop(1, 'rgb(0 0 0 / 1)');
+  stripPen.save();
+  stripPen.globalCompositeOperation = 'destination-out';
+  stripPen.fillStyle = sink;
+  stripPen.fillRect(-stripBleed, stripHeight - 9, strip.width + stripBleed * 2, 10);
+  stripPen.restore();
+
+  drawStar(poolAt(currentSlide), stripWater + 7);
+  for (const speck of strip.dust) {
+    stripPen.fillStyle = `rgb(${speck.color} / ${speck.life})`;
+    stripPen.fillRect(speck.x, speck.y, speck.size, speck.size);
+  }
+  stripGlow(strip.x, top, 32, stripBlue, 0.85);
+  stripPen.save();
+  stripPen.translate(strip.x, top);
+  stripPen.scale(1.08, 1.08);
+  drawWings(open, 1);
+  stripPen.restore();
+}
+
+function stripPointer(event) {
+  const box = stripBar.getBoundingClientRect();
+  return { x: event.clientX - box.left - stripBleed, y: event.clientY - box.top - stripBleed };
+}
+
+function poolUnder(point) {
+  return strip.pools.findIndex((glow, i) => Math.hypot(poolAt(i) - point.x, (stripWater + 7 - point.y) * 0.7) < 15);
+}
+
+function pullStrip(x) {
+  strip.goal = gsap.utils.clamp(0, 1, (x - stripEdge) / (strip.width - 2 * stripEdge)) * strip.max;
+}
+
+function dropStrip() {
+  strip.holding = false;
+  stripBar.classList.remove('is-held');
+  wakeStrip();
+}
+
+function stripInUse() {
+  if (stripBar.hidden) {
+    return false;
+  }
+  return strip.holding || (canHover && (galleryList.matches(':hover') || stripBar.matches(':hover')));
+}
+
+stripBar.addEventListener('pointerdown', (event) => {
+  if (event.button !== 0) {
+    return;
+  }
+  const point = stripPointer(event);
+  stripBar.setPointerCapture(event.pointerId);
+  stripBar.classList.add('is-held');
+  strip.holding = true;
+  strip.moved = false;
+  strip.startX = point.x;
+  strip.pressed = poolUnder(point);
+  strip.offset = Math.abs(point.x - strip.x) <= 26 ? point.x - strip.x : 0;
+  if (strip.offset === 0 && strip.pressed === -1) {
+    pullStrip(point.x);
+  }
+  wakeStrip();
+});
+
+stripBar.addEventListener('pointermove', (event) => {
+  const point = stripPointer(event);
+  if (strip.holding) {
+    strip.moved = strip.moved || Math.abs(point.x - strip.startX) > 4;
+    if (strip.moved) {
+      pullStrip(point.x - strip.offset);
+    }
+    return;
+  }
+  const hover = poolUnder(point);
+  if (hover !== strip.hover) {
+    strip.hover = hover;
+    stripBar.classList.toggle('is-pick', hover !== -1);
+    stripBar.title = hover === -1 ? '' : rowTitle(groupRows[hover]);
+    wakeStrip();
+  }
+});
+
+stripBar.addEventListener('pointerup', () => {
+  if (strip.holding === false) {
+    return;
+  }
+  dropStrip();
+  if (strip.moved === false && strip.pressed !== -1) {
+    showSlide(strip.pressed);
+    startAuto();
+  } else {
+    const spot = (strip.goal === null ? strip.exact : strip.goal) / strip.max;
+    aimStrip(Math.round(spot * (groupRows.length - 1)));
+  }
+});
+
+stripBar.addEventListener('pointercancel', dropStrip);
+
+stripBar.addEventListener('pointerenter', () => {
+  if (reduceMotion === false) {
+    strip.flap = Math.max(strip.flap, 0.42);
+    wakeStrip();
+  }
+});
+
+stripBar.addEventListener('pointerleave', () => {
+  strip.hover = -1;
+  wakeStrip();
+});
+
+galleryList.addEventListener('scroll', wakeStrip, { passive: true });
+
+galleryList.addEventListener('touchstart', () => {
+  strip.goal = null;
+}, { passive: true });
+
+for (const area of [galleryList, stripBar]) {
+  area.addEventListener('wheel', (event) => {
+    if (stripBar.hidden || event.ctrlKey || Math.abs(event.deltaX) <= Math.abs(event.deltaY)) {
+      return;
+    }
+    event.preventDefault();
+    const from = strip.goal === null ? strip.exact : strip.goal;
+    const delta = event.deltaMode === 1 ? event.deltaX * 40 : event.deltaX;
+    strip.goal = gsap.utils.clamp(0, strip.max, from + delta);
+    wakeStrip();
+  }, { passive: false });
+}
+
+new ResizeObserver(() => {
+  if (galleryList.clientWidth !== strip.width) {
+    measureStrip();
+  }
+}).observe(galleryList);
 
 const viewer = document.querySelector('.gallery-viewer');
 const viewerStage = viewer.querySelector('.viewer-stage');
@@ -2591,24 +3238,8 @@ function closeStory() {
   });
 }
 
-function storyCanLeave() {
-  if (pager === null) {
-    return false;
-  }
-  for (const screen of screens) {
-    let height = screen.offsetHeight;
-    if (screen === storyScreen) {
-      height = height - storyRead.offsetHeight;
-    }
-    if (height > window.innerHeight + 1) {
-      return false;
-    }
-  }
-  return true;
-}
-
 function leaveStory(step) {
-  if (screenTimeline !== null || storyCanLeave() === false) {
+  if (screenTimeline !== null || screensFit() === false) {
     return;
   }
   const index = [...screens].indexOf(storyScreen);
@@ -2647,7 +3278,7 @@ function clearGate() {
 }
 
 function holdAtEnd(event) {
-  if (storyPart === 'profile' || smoother === null || storyCanLeave() === false) {
+  if (storyPart === 'profile' || smoother === null || screensFit() === false) {
     return;
   }
   const delta = event.deltaMode === 1 ? event.deltaY * 40 : event.deltaY;
@@ -4521,10 +5152,7 @@ if (reduceMotion === false) {
     preventDefault: true,
     onDown: () => wheelPage(1),
     onUp: () => wheelPage(-1),
-    onStop: () => {
-      wheelReady = true;
-      settlePage();
-    },
+    onStop: settlePage,
     onStopDelay: 0.2
   });
   new ResizeObserver(updatePaging).observe(document.querySelector('#smooth-content'));

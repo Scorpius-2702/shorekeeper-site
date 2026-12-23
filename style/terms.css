@@ -1,0 +1,158 @@
+/* Terms in the skill texts, and their tip */
+.hl,
+.hl-blue {
+  font-weight: 600;
+}
+
+.term {
+  font-weight: 600;
+  text-align: inherit;
+  text-decoration: underline;
+  text-decoration-color: rgb(143 211 255 / 0.65);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.26em;
+  cursor: help;
+  transition: text-decoration-color 0.15s;
+}
+
+.term:hover,
+.term[aria-describedby] {
+  text-decoration-color: var(--ice);
+  text-decoration-thickness: 2px;
+}
+
+.term-tip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 20;
+  width: max-content;
+  max-width: min(27rem, calc(100vw - 2rem));
+  padding: 1.2rem 1.5rem 1.9rem;
+  color: var(--veil);
+  background-image: linear-gradient(
+    180deg,
+    #04070c,
+    #0a111d calc(100% - 0.9rem),
+    #1c2740 calc(100% - 0.9rem + 1px),
+    #080d17
+  );
+  box-shadow:
+    0 1.2rem 1.8rem rgb(0 0 0 / 0.55),
+    inset 1px 0 0 rgb(140 170 255 / 0.16),
+    inset -1px 0 0 rgb(140 170 255 / 0.1);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-0.4rem);
+  transition:
+    opacity 0.15s var(--out),
+    transform 0.22s var(--out),
+    visibility 0s 0.15s;
+}
+
+.term-tip::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(0.9rem - 1px);
+  height: 2px;
+  background-image: linear-gradient(
+    90deg,
+    rgb(190 204 255 / 0.25),
+    rgb(222 230 255 / 0.95) 42%,
+    rgb(150 170 255 / 0.5)
+  );
+}
+
+.term-tip.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition-delay: 0.2s;
+}
+
+.term-tip-title {
+  margin: 0;
+  font-family: var(--font-voice);
+  font-size: 1.35rem;
+  line-height: 1.25;
+}
+
+.term-tip-text {
+  margin: 0.5rem 0 0;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: #b7c2d4;
+}
+
+.term-tip-text b {
+  color: var(--veil);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .term,
+  .term-tip {
+    transition: none;
+  }
+}
+
+/* Butterflies of a term */
+.flutter {
+  position: fixed;
+  inset: 0;
+  z-index: 21;
+  pointer-events: none;
+}
+
+.butterfly,
+.flutter-glow,
+.flutter-mote {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.butterfly {
+  color: #9ad9ff;
+}
+
+.butterfly.is-pale {
+  color: #c7ecff;
+}
+
+.bf-bob {
+  display: block;
+}
+
+.butterfly svg {
+  display: block;
+  overflow: visible;
+  filter: drop-shadow(0 0 4px rgb(130 205 255 / 0.75));
+}
+
+.bf-up {
+  fill: currentColor;
+}
+
+.bf-low {
+  fill: currentColor;
+  fill-opacity: 0.6;
+}
+
+.bf-body {
+  fill: #eaf7ff;
+}
+
+.flutter-glow {
+  border-radius: 50%;
+  background-image: radial-gradient(closest-side, rgb(150 215 255 / 0.42), rgb(150 215 255 / 0.14) 55%, transparent);
+}
+
+.flutter-mote {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background-color: #dff4ff;
+  box-shadow: 0 0 4px 1px rgb(140 210 255 / 0.8);
+}

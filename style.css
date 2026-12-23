@@ -884,7 +884,7 @@ figcaption {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  height: clamp(14rem, calc(100vh - 22rem), 30vw);
+  height: clamp(14rem, calc(100vh - 23rem), 30vw);
   border-radius: 12px;
   background-color: var(--color-tape-dark);
   touch-action: pan-y;
@@ -1142,7 +1142,7 @@ figcaption {
     padding: 0;
     list-style-type: none;
     overflow-x: auto;
-    scrollbar-width: thin;
+    scrollbar-width: none;
 }
 
 .gallery-list li[hidden] {
@@ -1208,6 +1208,7 @@ figcaption {
 }
 
 .gallery-pick:hover,
+.gallery-list li.is-lit .gallery-pick,
 .gallery-list li.is-current .gallery-pick {
     color: var(--color-text);
 }
@@ -1217,6 +1218,7 @@ figcaption {
 }
 
 .gallery-pick:hover .gallery-thumb,
+.gallery-list li.is-lit .gallery-thumb,
 .gallery-list li.is-current .gallery-thumb {
     opacity: 1;
 }
@@ -1228,6 +1230,35 @@ figcaption {
 .gallery-pick:focus-visible {
     outline: 2px solid var(--color-text);
     outline-offset: 4px;
+}
+
+.strip-bar {
+    display: block;
+    position: relative;
+    width: calc(100% + 28px);
+    height: 80px;
+    margin: -8px -14px 0;
+    cursor: grab;
+    touch-action: pan-y;
+    user-select: none;
+}
+
+.strip-bar[hidden] {
+    display: none;
+}
+
+.strip-bar.is-pick {
+    cursor: pointer;
+}
+
+.strip-bar.is-held {
+    cursor: grabbing;
+}
+
+@media (min-width: 1001px) {
+    #gallery:has(.strip-bar:not([hidden])) {
+        padding-bottom: var(--space-4);
+    }
 }
 
 .tag{

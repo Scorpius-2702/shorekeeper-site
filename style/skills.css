@@ -1,0 +1,986 @@
+/* Skills: six lacquer keys, and the stage behind them */
+#skills {
+  --key: calc(100cqw / 6);
+  --lip: 2.1rem;
+  --band: 5.6rem;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  container-type: inline-size;
+  background-color: #04070d;
+}
+
+:root:has(.skills:is(.is-open, .is-closing)) {
+  overflow-anchor: none;
+}
+
+.skill-close,
+.skill-controls button,
+.card-button,
+.term {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.skill-close:focus-visible,
+.skill-controls button:focus-visible,
+.term:focus-visible {
+  outline: 2px solid var(--veil);
+  outline-offset: 4px;
+}
+
+/* Stage */
+.skill-backdrop,
+.skill-video,
+.skill-still,
+.skill-shade {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100vh;
+  object-fit: cover;
+  visibility: hidden;
+}
+
+.is-open .skill-backdrop,
+.is-open .skill-video[src],
+.is-open .skill-shade,
+.is-open .skill-hero {
+  visibility: inherit;
+}
+
+.skill-backdrop {
+  object-position: 50% 8%;
+}
+
+.skill-still {
+  --wipe: 140%;
+  mask-image: linear-gradient(to right, transparent calc(var(--wipe) - 40%), #000 var(--wipe));
+}
+
+.skill-shade {
+  --dim: 0;
+  background-image:
+    linear-gradient(
+      to bottom,
+      rgb(4 8 16 / 0.72),
+      rgb(4 8 16 / 0.66) 2.9rem,
+      rgb(4 8 16 / 0.3) 5.8rem,
+      transparent 8.8rem
+    ),
+    linear-gradient(82deg, rgb(4 8 18 / 0.86), rgb(4 8 18 / 0.52) max(30%, 26rem), transparent max(56%, 46rem)),
+    linear-gradient(to top, rgb(4 8 16 / 0.8) var(--band), transparent 46%);
+}
+
+.skill-shade::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-color: #060a12;
+  opacity: var(--dim);
+}
+
+.skill-hero {
+  position: absolute;
+  z-index: 1;
+  left: var(--space-side);
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  width: min(46rem, 56vw);
+  height: calc(100vh - var(--band));
+  padding-bottom: 2.1rem;
+  visibility: hidden;
+}
+
+.skill-type {
+  margin: 0;
+  font-size: 1.05rem;
+  opacity: 0.8;
+}
+
+.skill-name {
+  margin: 0.1rem 0 0 -0.04em;
+  font-family: var(--font-voice);
+  font-weight: 400;
+  font-size: clamp(3rem, min(5.4vw, 10.6vh), 7rem);
+  line-height: 1.08;
+}
+
+.skill-short {
+  max-width: 33rem;
+  margin: 0.8rem 0 0;
+  font-size: max(1.08rem, 1.75vh);
+  line-height: 1.55;
+  text-wrap: balance;
+}
+
+.skill-short:empty {
+  display: none;
+}
+
+.skill-controls {
+  display: flex;
+  align-items: center;
+  gap: 1.8rem;
+  margin-top: 1.3rem;
+  font-size: max(1rem, 1.65vh);
+}
+
+.skill-moves {
+  display: flex;
+  gap: 1.8rem;
+}
+
+.skill-moves:empty {
+  display: none;
+}
+
+.skill-controls button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.6rem;
+  opacity: 0.68;
+  transition: opacity 0.15s;
+}
+
+.skill-controls button[hidden] {
+  display: none;
+}
+
+.skill-controls button:hover,
+.skill-controls button:focus-visible,
+.move-button[aria-current] {
+  opacity: 1;
+}
+
+.skill-controls svg {
+  width: 0.86em;
+  height: 0.86em;
+}
+
+.video-toggle .icon-play,
+.video-toggle.is-paused .icon-pause {
+  display: none;
+}
+
+.video-toggle.is-paused .icon-play {
+  display: inline;
+}
+
+.skill-close {
+  --full: 0.8;
+  --seen: 1;
+  --gone: 0;
+  position: absolute;
+  z-index: 3;
+  left: var(--space-side);
+  top: 4.9rem;
+  display: none;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2.6rem;
+  opacity: calc(var(--full) * var(--seen) * (1 - var(--gone)));
+}
+
+.skill-close:hover,
+.skill-close:focus-visible {
+  --full: 1;
+}
+
+.skill-close svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.is-open .skill-close {
+  display: inline-flex;
+}
+
+/* Six white keys, four black keys */
+.skill-cards {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  width: 100%;
+  height: 100vh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  isolation: isolate;
+  list-style: none;
+}
+
+.skill-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.card-button {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  text-align: left;
+}
+
+.card-press {
+  position: absolute;
+  inset: 0;
+  transform: translateY(calc(var(--hit, 0) * 0.6rem));
+  transition: transform 0.8s var(--out);
+}
+
+.card-face {
+  position: absolute;
+  inset: -1rem 0 calc(var(--lip) * -0.5) 0;
+  overflow: hidden;
+  isolation: isolate;
+  background-image: linear-gradient(180deg, #03060b, #070d17 34%, #0b1321 62%, #121c30 86%, #182540);
+  box-shadow:
+    inset 1px 0 0 rgb(150 180 255 / 0.13),
+    inset -1.5px 0 0 #010306;
+}
+
+.card-face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(
+    to bottom,
+    rgb(5 10 24 / 0.5),
+    transparent 22%,
+    transparent 46%,
+    rgb(9 15 27 / 0.86) 78%
+  );
+}
+
+/* One picture of her under the lacquer: it stays still when a key goes down */
+.keys-art {
+  --w: min(76.8vw, 161.6vh);
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  mix-blend-mode: screen;
+  pointer-events: none;
+  mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.5), #000 21%, #000 45%, rgb(0 0 0 / 0.14) 76%);
+}
+
+.art-base,
+.art-lit {
+  position: absolute;
+  left: calc(50cqw - var(--w) * 0.3305);
+  top: calc(var(--w) * -0.028);
+  width: var(--w);
+  aspect-ratio: 16 / 9;
+  background: url("../images/cinematic.jpg") center / 100% 100% no-repeat;
+  mask-image: radial-gradient(
+    calc(var(--w) * 0.322) calc(var(--w) * 0.41) at 32.85% 38%,
+    #000 26%,
+    rgb(0 0 0 / 0.88) 42%,
+    rgb(0 0 0 / 0.55) 60%,
+    rgb(0 0 0 / 0.22) 78%,
+    rgb(0 0 0 / 0.06) 91%,
+    transparent
+  );
+}
+
+.art-base {
+  opacity: 0.6;
+  transition: opacity 0.9s;
+}
+
+/* The light under the pointer */
+.art-spot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 84vh;
+  height: 84vh;
+  overflow: hidden;
+  opacity: 0;
+  mask-image: radial-gradient(closest-side, #000, rgb(0 0 0 / 0.72) 30%, rgb(0 0 0 / 0.26) 64%, transparent);
+  transition: opacity 0.9s;
+}
+
+.has-light .art-base {
+  opacity: 0.4;
+}
+
+.has-light .art-spot {
+  opacity: 0.78;
+}
+
+.card-lift {
+  position: absolute;
+  inset: auto 0 0;
+  height: 48%;
+  background-image: linear-gradient(to top, rgb(96 138 255 / 0.42), rgb(74 108 230 / 0.14) 40%, transparent);
+  opacity: var(--hit, 0);
+  transition: opacity 0.9s ease-out;
+}
+
+.card-lip {
+  position: absolute;
+  left: 0;
+  right: 1.5px;
+  bottom: 0;
+  height: var(--lip);
+  background:
+    linear-gradient(#e4e6ff, #aeb9ff) 0 0 / 100% 2px no-repeat,
+    linear-gradient(90deg, transparent 22%, rgb(140 168 255 / 0.9) 22%, rgb(214 226 255 / 0.95) 60%) 0 9px / 100% 2px
+      no-repeat,
+    linear-gradient(90deg, transparent 22%, rgb(90 120 255 / 0.55) 22%) 0 12px / 100% 1px no-repeat,
+    linear-gradient(#0a1020, #05080f);
+}
+
+.card-lip::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: 3.4rem;
+  background-image: linear-gradient(to top, rgb(124 142 255 / 0.34), transparent);
+  opacity: 0.6;
+}
+
+.card-label {
+  position: absolute;
+  left: 1.6rem;
+  right: 1rem;
+  bottom: calc(var(--lip) + 1.35rem);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.card-short {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% - 2.7rem);
+  font-size: max(0.98rem, 1.55vh);
+  line-height: 1.45;
+  opacity: 0;
+  transform: translateY(0.5rem);
+  transition:
+    opacity 0.25s,
+    transform 0.32s var(--out);
+}
+
+.card-icon {
+  display: block;
+  width: 2.7rem;
+  height: 2.7rem;
+  margin: 0 0 0.8rem -0.25rem;
+  background-color: currentColor;
+  mask: var(--icon) center / contain no-repeat;
+  opacity: 0.92;
+  transition: opacity 0.2s;
+}
+
+.card-name {
+  display: flex;
+  align-items: flex-end;
+  max-width: 5.3em;
+  min-height: 2.16em;
+  font-family: var(--font-voice);
+  font-size: clamp(1.6rem, min(2.35vw, 4.9vh), 3.6rem);
+  line-height: 1.08;
+}
+
+.card-type {
+  margin-top: 0.6rem;
+  font-size: max(0.98rem, 1.6vh);
+  line-height: 1.2;
+  opacity: 0.74;
+}
+
+.card-mini {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: none;
+  align-items: center;
+  gap: 0.75rem;
+  height: var(--band);
+  padding: 0 1rem calc(var(--lip) * 0.55) 1.3rem;
+  font-family: var(--font-voice);
+  font-size: clamp(1rem, 1.32vw, 1.8rem);
+  line-height: 1.1;
+  opacity: 0.74;
+  transition: opacity 0.15s;
+}
+
+.mini-icon {
+  flex: none;
+  width: 1.65rem;
+  height: 1.65rem;
+  background-color: currentColor;
+  mask: var(--icon) center / contain no-repeat;
+  opacity: 0.9;
+}
+
+.key-black {
+  position: absolute;
+  left: calc(100% / 6 * var(--i));
+  top: 0;
+  z-index: 2;
+  width: calc(100% / 6 * 0.56);
+  height: 44vh;
+  margin-left: calc(100% / 6 * -0.28);
+  overflow: hidden;
+  pointer-events: none;
+  background-image: linear-gradient(180deg, #010204, #04070c 60%, #0a101b 93%, #1c2740 93.4%, #090e18 100%);
+  box-shadow:
+    0 1.1rem 1.6rem 0.4rem rgb(0 0 0 / 0.55),
+    inset 1px 0 0 rgb(140 170 255 / 0.16),
+    inset -1px 0 0 rgb(140 170 255 / 0.1);
+}
+
+.key-black::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 93.2%;
+  height: 1.5px;
+  background-image: linear-gradient(90deg, rgb(190 204 255 / 0.2), rgb(214 224 255 / 0.85) 40%, rgb(150 170 255 / 0.4));
+}
+
+.card-button:hover .card-press,
+.card-button:focus-visible .card-press,
+.is-lit .card-press,
+.is-active .card-press {
+  transform: translateY(0.6rem);
+  transition: transform 0.34s cubic-bezier(0.25, 0.6, 0.3, 1);
+}
+
+.card-button:hover .card-lift,
+.card-button:focus-visible .card-lift,
+.is-lit .card-lift {
+  opacity: 1;
+  transition: opacity 0.42s cubic-bezier(0.25, 0.6, 0.3, 1);
+}
+
+/* While the star runs along the keys, the script sets --hit on every frame */
+.is-played :is(.card-press, .card-lift) {
+  transition: none;
+}
+
+.card-button:hover .card-short,
+.card-button:focus-visible .card-short {
+  opacity: 0.92;
+  transform: none;
+}
+
+/* Focus ring, drawn on the key itself */
+.card-button:focus-visible {
+  outline: none;
+}
+
+.card-button:focus-visible .card-press::after {
+  content: "";
+  position: absolute;
+  inset: calc(44vh + 0.8rem) 0.5rem 1.1rem;
+  z-index: 3;
+  border: 2px solid var(--veil);
+  pointer-events: none;
+}
+
+/* Copy of the closed keys that slides down and up */
+.keys-ghost {
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* Small keys under an open skill */
+.is-mini,
+.is-closing .skill-hero {
+  pointer-events: none;
+}
+
+.is-mini .card-button,
+.is-closing .is-mini,
+.is-open .skill-close {
+  pointer-events: auto;
+}
+
+.is-mini .card-button {
+  top: auto;
+  height: var(--band);
+}
+
+.is-mini .card-face {
+  inset: 0;
+  background-image: linear-gradient(180deg, #0a111e, #121c30 70%, #182540);
+}
+
+.is-mini .keys-art,
+.is-mini .card-label,
+.is-mini .card-face::after,
+.is-mini .key-black {
+  display: none;
+}
+
+.is-mini .card-mini {
+  display: flex;
+}
+
+.is-mini .card-lip {
+  --lip: 1.15rem;
+}
+
+.is-mini .is-active .card-lift {
+  height: 100%;
+  opacity: 0.9;
+}
+
+.is-mini .card-button:is(:hover, :focus-visible) .card-press,
+.is-mini .is-active .card-press {
+  transform: translateY(0.28rem);
+}
+
+.is-mini .card-button:hover .card-mini,
+.is-mini .is-active .card-mini {
+  opacity: 1;
+}
+
+.is-mini .card-button:focus-visible .card-press::after {
+  inset: 0.35rem 0.4rem 0.55rem;
+}
+
+.skill-star {
+  position: absolute;
+  z-index: 4;
+  left: 0;
+  top: calc(100vh - 1.05rem);
+  display: none;
+  width: 18px;
+  height: 27px;
+  margin: -22px 0 0 -9px;
+  pointer-events: none;
+}
+
+.is-open .skill-star {
+  display: block;
+}
+
+.skill-star::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 460%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  background-image: radial-gradient(
+    closest-side,
+    rgb(255 232 178 / 0.6),
+    rgb(255 214 140 / 0.2) 18%,
+    rgb(212 176 106 / 0.06) 45%,
+    transparent 78%
+  );
+}
+
+.skill-star svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: var(--star-core);
+}
+
+/* Reading part */
+.skill-details {
+  position: relative;
+  display: none;
+  margin-top: 100vh;
+  padding: 6.2rem var(--space-side) 6rem;
+  background-image: linear-gradient(#060b14, #080e19);
+}
+
+.is-open .skill-details {
+  display: block;
+}
+
+.is-closing .skill-details,
+.skill-details:has(.detail-what[hidden]):has(.detail-related[hidden]) {
+  display: none;
+}
+
+.detail-what,
+.detail-related {
+  display: grid;
+  grid-template-columns: minmax(11rem, 24vw) minmax(0, 39rem);
+  column-gap: 3vw;
+}
+
+.detail-related {
+  margin-top: 2.6rem;
+}
+
+.detail-what[hidden],
+.detail-related[hidden] {
+  display: none;
+}
+
+.skill-details h4 {
+  grid-column: 1 / -1;
+  margin: 0 0 2.2rem;
+  font-family: var(--font-voice);
+  font-weight: 400;
+  font-size: 2.5rem;
+  line-height: 1.1;
+}
+
+.skill-what,
+.skill-related {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 1.12rem;
+  line-height: 1.72;
+}
+
+.what-title {
+  grid-column: 1;
+  margin: 0;
+  font-family: var(--font-voice);
+  font-weight: 400;
+  font-size: 1.45rem;
+  line-height: 1.3;
+  color: #c6d8ec;
+}
+
+.skill-what > :not(.what-title),
+.skill-related > li {
+  grid-column: 2;
+  max-width: none;
+  margin: 0 0 1rem;
+}
+
+.what-title ~ .what-title,
+.what-title ~ .what-title + * {
+  margin-top: 1.6rem;
+}
+
+.detail-what:not(:has(.what-title)),
+.detail-related {
+  align-items: baseline;
+}
+
+.detail-what:not(:has(.what-title)) > h4,
+.detail-related > h4 {
+  grid-column: 1;
+}
+
+.detail-what:not(:has(.what-title)) > .skill-what,
+.detail-related > .skill-related {
+  grid-column: 2;
+  display: block;
+}
+
+.skill-what ul {
+  padding-left: 1.1em;
+}
+
+.skill-what li {
+  margin-bottom: 0.45rem;
+}
+
+.read-rail {
+  position: absolute;
+  left: calc(var(--space-side) * 0.5);
+  top: 6.6rem;
+  bottom: 6rem;
+  width: 1px;
+  background-color: rgb(143 211 255 / 0.16);
+}
+
+.read-line {
+  position: absolute;
+  inset: 0;
+  background-color: rgb(143 211 255 / 0.6);
+  transform-origin: top;
+}
+
+.read-tip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 12px;
+  height: 18px;
+  margin: -9px 0 0 -5.5px;
+}
+
+.read-tip svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: var(--star-core);
+}
+
+@media (min-width: 1001px) {
+  .card-button:is(:hover, :focus-visible) .card-short:not(:empty) + .card-icon {
+    opacity: 0;
+  }
+}
+
+@media (min-width: 1001px) and (max-width: 1300px) {
+  .skill-star {
+    width: 14px;
+    height: 21px;
+    margin: -18px 0 0 -7px;
+  }
+
+  .card-mini {
+    gap: 0.55rem;
+    padding-left: 0.9rem;
+    padding-right: 1.9rem;
+  }
+}
+
+/* Phone: the keys lie down as six steps */
+@media (max-width: 1000px) {
+  #skills {
+    --lip: 0.95rem;
+    --step: max(6.2rem, (100svh - 4.2rem) / 6);
+    min-height: 0;
+  }
+
+  .skill-cards {
+    position: relative;
+    grid-template-columns: 1fr;
+    height: auto;
+    padding-top: 4.2rem;
+    background-color: #03060b;
+  }
+
+  .skill-card {
+    height: var(--step);
+  }
+
+  .card-button:focus-visible .card-press::after {
+    inset: 0.35rem 0.4rem 0.55rem;
+  }
+
+  .card-face {
+    inset: 0;
+    background-image: linear-gradient(180deg, #04070d, #0b1220 70%, #16223a);
+  }
+
+  .card-face::after {
+    background-image: linear-gradient(90deg, rgb(5 9 17 / 0.5), transparent 70%);
+  }
+
+  .keys-art {
+    --w: 250vw;
+    top: 4.2rem;
+    bottom: auto;
+    height: calc(var(--step) * 4);
+    mask-image: linear-gradient(90deg, transparent 16%, rgb(0 0 0 / 0.45) 46%, #000 76%), linear-gradient(#000 80%, transparent);
+    mask-composite: intersect;
+  }
+
+  .art-base {
+    left: calc(var(--w) * -0.092);
+    top: calc(var(--w) * -0.03);
+    opacity: 0.5;
+    mask-image: none;
+  }
+
+  .art-spot {
+    display: none;
+  }
+
+  .card-lip::before {
+    height: 1.6rem;
+  }
+
+  .card-label {
+    left: 5.4vw;
+    right: 5.4vw;
+    bottom: calc(var(--lip) + 0.75rem);
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: end;
+    column-gap: 0.9rem;
+  }
+
+  .card-icon {
+    grid-row: 1 / 3;
+    align-self: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    margin: 0;
+  }
+
+  .card-name {
+    max-width: none;
+    min-height: 0;
+    font-size: 1.72rem;
+  }
+
+  .card-type {
+    margin-top: 0.2rem;
+  }
+
+  .card-short,
+  .key-black {
+    display: none;
+  }
+
+  #skills.is-open {
+    display: flex;
+    flex-direction: column;
+    padding-top: 3.7rem;
+    background-image: linear-gradient(#04070d, #080e19 60vh);
+  }
+
+  .skill-backdrop,
+  .is-open .skill-video:not([src]),
+  .is-open .skill-shade,
+  .is-open .skill-star,
+  .is-open .detail-jump,
+  .read-rail {
+    display: none;
+  }
+
+  .is-open .skill-close {
+    position: static;
+    align-self: flex-start;
+    margin: 0 0 0.3rem 5.4vw;
+  }
+
+  .is-open .skill-video,
+  .is-open:has(.skill-video:not([src])) .skill-backdrop {
+    position: static;
+    order: 1;
+    flex: none;
+    height: min(56.25vw, 72svh);
+  }
+
+  .is-open:has(.skill-video:not([src])) .skill-backdrop {
+    display: block;
+  }
+
+  .is-open .skill-still {
+    top: 6.6rem;
+    height: min(56.25vw, 72svh);
+  }
+
+  .is-mini {
+    order: 2;
+    grid-template-columns: repeat(6, 1fr);
+    height: 4rem;
+    padding: 0;
+  }
+
+  .is-mini .skill-card,
+  .is-mini .card-button {
+    height: 4rem;
+  }
+
+  .is-mini .card-mini {
+    justify-content: center;
+    height: 4rem;
+    padding: 0 0 0.5rem;
+  }
+
+  .mini-icon {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+
+  .mini-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .is-mini .card-lip {
+    --lip: 0.7rem;
+  }
+
+  .is-mini .card-lip::before {
+    height: 1rem;
+  }
+
+  .is-open .skill-hero {
+    position: static;
+    order: 3;
+    width: auto;
+    height: auto;
+    padding: 1.7rem 5.4vw 0.4rem;
+  }
+
+  .skill-name {
+    font-size: min(11.6vw, 4.4rem);
+  }
+
+  .skill-details {
+    order: 4;
+    margin: 0;
+    padding: 2.2rem 5.4vw 4rem;
+    background-image: none;
+  }
+
+  .detail-what,
+  .detail-related,
+  .skill-what,
+  .skill-related {
+    display: block;
+  }
+
+  .skill-details h4 {
+    margin-bottom: 1.3rem;
+    font-size: 1.9rem;
+  }
+
+  .skill-what,
+  .skill-related {
+    font-size: 1.08rem;
+    line-height: 1.65;
+  }
+
+  .what-title {
+    margin-bottom: 0.5rem;
+    font-size: 1.32rem;
+  }
+
+  .what-title ~ .what-title + * {
+    margin-top: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-press,
+  .card-lift,
+  .card-short,
+  .card-icon,
+  .card-mini,
+  .skill-controls button {
+    transition: none;
+  }
+}

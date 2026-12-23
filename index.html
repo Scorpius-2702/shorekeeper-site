@@ -7,8 +7,19 @@
     <meta name = "description" content = "A fan-made site about the Shorekeeper from Wuthering Waves.">
     <link rel = "preconnect" href = "https://fonts.googleapis.com">
     <link rel = "preconnect" href = "https://fonts.gstatic.com" crossorigin>
-    <link href = "https://fonts.googleapis.com/css2?family=Barlow:wght@400;700&family=Barlow+Condensed:wght@700&display=swap" rel="stylesheet">
-    <link rel = "stylesheet" href = "style.css">
+    <link href = "https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@700&family=Old+Standard+TT:ital,wght@0,400;1,400&family=Bona+Nova:ital@1&display=swap" rel="stylesheet">
+    <link rel = "stylesheet" href = "style/base.css">
+    <link rel = "stylesheet" href = "style/header.css">
+    <link rel = "stylesheet" href = "style/music.css">
+    <link rel = "stylesheet" href = "style/page-turn.css">
+    <link rel = "stylesheet" href = "style/home.css">
+    <link rel = "stylesheet" href = "style/gallery.css">
+    <link rel = "stylesheet" href = "style/viewer.css">
+    <link rel = "stylesheet" href = "style/skills.css">
+    <link rel = "stylesheet" href = "style/terms.css">
+    <link rel = "stylesheet" href = "style/story.css">
+    <link rel = "stylesheet" href = "style/black-shores.css">
+    <link rel = "stylesheet" href = "style/end.css">
     <link rel = "icon" href = "images/favicon.png" type = "image/png">
     <script type = "importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"}}</script>
     <script src = "https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js" defer></script>
@@ -16,24 +27,40 @@
     <script src = "https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrollTrigger.min.js" defer></script>
     <script src = "https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/SplitText.min.js" defer></script>
     <script src = "https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrollSmoother.min.js" defer></script>
-    <script src = "script.js" defer></script>
+    <script src = "script/shared.js" defer></script>
+    <script src = "script/header.js" defer></script>
+    <script src = "script/page-turn.js" defer></script>
+    <script src = "script/music.js" defer></script>
+    <script src = "script/music-sky.js" defer></script>
+    <script src = "script/home.js" defer></script>
+    <script src = "script/lake.js" defer></script>
+    <script src = "script/viewer.js" defer></script>
+    <script src = "script/gallery.js" defer></script>
+    <script src = "script/skills.js" defer></script>
+    <script src = "script/terms.js" defer></script>
+    <script src = "script/story.js" defer></script>
+    <script src = "script/black-shores.js" defer></script>
+    <script src = "script/black-shores-planets.js" defer></script>
+    <script src = "script/end.js" defer></script>
+    <script src = "script/start.js" defer></script>
 </head>
 <body>
-    <header>
+    <header class = "is-loose" data-screen = "home">
+        <p class = "place" aria-hidden = "true"><svg viewBox="-6.5 -9 13 19.5"><path d="M0-9C.7-2.3 1.6-1.1 6.5 0C1.6 1.1.7 2.5 0 10.5C-.7 2.5-1.6 1.1-6.5 0C-1.6-1.1-.7-2.3 0-9Z"/></svg><span></span></p>
         <a href = "#home" class = "logo">Shorekeeper</a>
         <button class = "menu-toggle" type = "button" aria-expanded = "false" aria-controls = "site-nav">
-            <span class = "menu-lines" aria-hidden = "true"><span></span><span></span><span></span></span>
             <span class = "menu-label">Menu</span>
         </button>
         <nav id = "site-nav">
             <ul>
-                <li><a href = "#home">Home</a></li>
+                <li><a href = "#home" aria-current = "location">Home</a></li>
                 <li><a href = "#gallery">Gallery</a></li>
                 <li><a href = "#skills">Skills</a></li>
                 <li><a href = "#story">Story</a></li>
                 <li><a href = "#black-shores">Black Shores</a></li>
 
             </ul>
+            <span class = "nav-star" aria-hidden = "true"><svg viewBox="-6.5 -9 13 19.5"><path d="M0-9C.7-2.3 1.6-1.1 6.5 0C1.6 1.1.7 2.5 0 10.5C-.7 2.5-1.6 1.1-6.5 0C-1.6-1.1-.7-2.3 0-9Z"/></svg></span>
         </nav>
         <div class = "music-box">
             <button class = "music-toggle" type = "button" aria-pressed = "false" aria-expanded = "false" aria-controls = "music-panel">
@@ -41,19 +68,23 @@
                 <span class = "music-label">Music</span>
             </button>
             <div class = "music-panel" id = "music-panel">
-                <p class = "music-head">
-                    <span class = "music-cap">Soundtrack</span>
-                    <span class = "music-count"></span>
-                </p>
+                <canvas class = "sky-dust" aria-hidden = "true"></canvas>
+                <canvas class = "sky-stars" aria-hidden = "true"></canvas>
+                <canvas class = "sky-sea" aria-hidden = "true"></canvas>
+                <span class = "sky-rover" aria-hidden = "true"><svg viewBox="-6.5 -9 13 19.5"><path d="M0-9C.7-2.3 1.6-1.1 6.5 0C1.6 1.1.7 2.5 0 10.5C-.7 2.5-1.6 1.1-6.5 0C-1.6-1.1-.7-2.3 0-9Z"/></svg></span>
+                <p class = "sky-moment" aria-hidden = "true"></p>
                 <ol class = "music-list"></ol>
                 <p class = "music-foot">
-                    <button class = "music-play" type = "button">Play</button>
-                    <span class = "music-now">No track</span>
-                </p>
-                <p class = "music-volume">
-                    <label class = "music-vol-label" for = "music-vol">Vol</label>
-                    <input class = "music-vol" id = "music-vol" type = "range" min = "0" max = "100" step = "1" value = "50">
-                    <output class = "music-vol-value" for = "music-vol">50</output>
+                    <button class = "music-play" type = "button">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l15-9z"/></svg>
+                        <span>Play</span>
+                    </button>
+                    <span class = "music-now visually-hidden">No track</span>
+                    <span class = "music-volume">
+                        <label class = "visually-hidden" for = "music-vol">Vol</label>
+                        <input class = "music-vol" id = "music-vol" type = "range" min = "0" max = "100" step = "1" value = "50">
+                        <output class = "music-vol-value visually-hidden" for = "music-vol">50</output>
+                    </span>
                 </p>
             </div>
         </div>
@@ -65,50 +96,22 @@
     <main>
         <!-- Stage 1: Replicate Kuro Games home menu -->
         <section id = "home" class = "screen">
-            <picture>
-                <source media = "(max-aspect-ratio: 3/4)" srcset = "images/54-portrait.webp">
-                <img src="images/54.webp" srcset = "images/54-1280.webp 1280w, images/54-1920.webp 1920w, images/54.webp 2560w" sizes = "max(100vw, 177.7vh)" alt="Shorekeeper" class = "home-art" fetchpriority = "high">
-            </picture>
-            <div class = "home-shade"></div>
-            <div class = "home-caption">
-                <p class = "tagline">Welcome home, Shorekeeper</p>
-                <h1>Shorekeeper</h1>
-                <span class = "home-line" aria-hidden="true"></span>
+            <div class = "home-scene">
+                <picture>
+                    <img src="images/54.webp" srcset = "images/54-1280.webp 1280w, images/54-1920.webp 1920w, images/54.webp 2560w" sizes = "(max-aspect-ratio: 29/20) 138.6vh, max(100vw, 177.7vh)" alt="Shorekeeper" class = "home-art" fetchpriority = "high">
+                </picture>
+                <canvas class = "home-light" aria-hidden = "true"></canvas>
+                <h1 class = "home-step home-name">Shorekeeper</h1>
+                <p class = "home-step tagline">Welcome home, Shorekeeper</p>
+                <button class = "home-step home-play" type = "button" aria-pressed = "false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l15-9z"/></svg><span></span></button>
+                <svg class = "home-path" viewBox="0 0 2560 1440" aria-hidden = "true"><path stroke-width="13" opacity="0.1"/><path stroke-width="5" opacity="0.28"/><path stroke-width="3" opacity="0.8"/></svg>
+                <span class = "home-star" aria-hidden = "true"><svg viewBox="-6.5 -9 13 19.5"><path d="M0-9C.7-2.3 1.6-1.1 6.5 0C1.6 1.1.7 2.5 0 10.5C-.7 2.5-1.6 1.1-6.5 0C-1.6-1.1-.7-2.3 0-9Z"/></svg></span>
             </div>
-            <div class = "scroll-cue" aria-hidden="true">Scroll<span class = "scroll-line"></span></div>
         </section>
         <!--Stage 2: Gallery Simulation-->
         <section id = "gallery" class = "screen">
-            <h2>Gallery</h2>
-            <div class = "gallery-tabs">
-                <button type = "button" class = "gallery-tab" data-group = "trailer" aria-current = "true">Trailer</button>
-                <button type = "button" class = "gallery-tab" data-group = "art">Art</button>
-                <button type = "button" class = "gallery-tab" data-group = "comic">Comic</button>
-                <button type = "button" class = "gallery-tab" data-group = "ani">Ani</button>
-            </div>
-            <div class="gallery-carousel">
-                <img alt = "" class = "gallery-blur" aria-hidden = "true" draggable="false">
-                <img alt = "" class="gallery-slide" fetchpriority = "low" draggable="false">
-                <div class = "gallery-pages" aria-hidden = "true"></div>
-                <div class = "gallery-info">
-                    <p class = "gallery-meta"><span class = "tag"></span><span class = "gallery-source"></span></p>
-                    <h3 class = "gallery-title"></h3>
-                    <div class = "gallery-actions">
-                        <button type = "button" class = "gallery-open">
-                            <svg class = "open-play" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"></path></svg>
-                            <svg class = "open-arrow" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
-                            <span class = "gallery-open-label"></span>
-                        </button>
-                        <a class = "gallery-post" target = "_blank" rel = "noopener">Original post on X</a>
-                    </div>
-                </div>
-                <button class="carousel-button carousel-prev" type="button" aria-label="Previous item">
-                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"></path></svg>
-                </button>
-                <button class="carousel-button carousel-next" type="button" aria-label="Next item">
-                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
-                </button>
-            </div>
+            <h2 class = "visually-hidden">Gallery</h2>
+            <canvas class = "gallery-lake" aria-hidden = "true"></canvas>
             <ul class = "gallery-list">
                 <li data-group = "trailer" data-youtube = "FQEyNpQnK60" data-date = "2024-09-27" data-full = "images/gallery-2.webp" data-srcset = "images/gallery-2-800.webp 800w, images/gallery-2.webp 1300w">
                     <button type = "button" class = "gallery-pick"><img src = "images/gallery-2-800.webp" alt = "Shorekeeper character trailer" class = "gallery-thumb" draggable="false"><span class = "item-title">Resonator Showcase | The Beginning of our Story</span></button>
@@ -126,46 +129,63 @@
                     <button type = "button" class = "gallery-pick"><img src = "images/gallery-3-800.webp" alt = "Shorekeeper birthday art" class = "gallery-thumb" draggable="false"><span class = "item-title">[Chờ nội dung từ wiki]</span></button>
                 </li>
                 <li data-group = "comic" data-pages = "images/Her Story 2.jpg">
-                    <button type = "button" class = "gallery-pick"><img src = "images/Her Story 2.jpg" alt = "Trick or Treat comic" class = "gallery-thumb" draggable="false"><span class = "item-title">Trick or Treat</span></button>
+                    <button type = "button" class = "gallery-pick"><img src = "images/Her Story 2.jpg" srcset = "images/Her%20Story%202-600.webp 600w" sizes = "30vh" alt = "Trick or Treat comic" class = "gallery-thumb" draggable="false"><span class = "item-title">Trick or Treat</span></button>
                 </li>
                 <li data-group = "comic" data-pages = "images/Her Story 3.jpg">
-                    <button type = "button" class = "gallery-pick"><img src = "images/Her Story 3.jpg" alt = "What should I call you? comic" class = "gallery-thumb" draggable="false"><span class = "item-title">What should I call you?</span></button>
+                    <button type = "button" class = "gallery-pick"><img src = "images/Her Story 3.jpg" srcset = "images/Her%20Story%203-600.webp 600w" sizes = "30vh" alt = "What should I call you? comic" class = "gallery-thumb" draggable="false"><span class = "item-title">What should I call you?</span></button>
                 </li>
                 <li data-group = "comic" data-pages = "images/Her Story 4.jpg">
-                    <button type = "button" class = "gallery-pick"><img src = "images/Her Story 4.jpg" alt = "Good or Bad? comic" class = "gallery-thumb" draggable="false"><span class = "item-title">Good or Bad?</span></button>
+                    <button type = "button" class = "gallery-pick"><img src = "images/Her Story 4.jpg" srcset = "images/Her%20Story%204-600.webp 600w" sizes = "30vh" alt = "Good or Bad? comic" class = "gallery-thumb" draggable="false"><span class = "item-title">Good or Bad?</span></button>
                 </li>
                 <li data-group = "comic" data-pages = "images/Her Story 5.jpg">
-                    <button type = "button" class = "gallery-pick"><img src = "images/Her Story 5.jpg" alt = "Mother? comic" class = "gallery-thumb" draggable="false"><span class = "item-title">Mother?</span></button>
+                    <button type = "button" class = "gallery-pick"><img src = "images/Her Story 5.jpg" srcset = "images/Her%20Story%205-600.webp 600w" sizes = "30vh" alt = "Mother? comic" class = "gallery-thumb" draggable="false"><span class = "item-title">Mother?</span></button>
                 </li>
                 <li data-group = "comic" data-pages = "images/Our Story - 1.png">
-                    <button type = "button" class = "gallery-pick"><img src = "images/Our Story - 1.png" alt = "Did I teached you that? comic" class = "gallery-thumb" draggable="false"><span class = "item-title">Did I teached you that?</span></button>
+                    <button type = "button" class = "gallery-pick"><img src = "images/Our Story - 1.png" srcset = "images/Our%20Story%20-%201-600.webp 600w" sizes = "30vh" alt = "Did I teached you that? comic" class = "gallery-thumb" draggable="false"><span class = "item-title">Did I teached you that?</span></button>
                 </li>
                 <li data-group = "comic" data-pages = "images/Our Story - 2.png">
-                    <button type = "button" class = "gallery-pick"><img src = "images/Our Story - 2.png" alt = "Your hand comic" class = "gallery-thumb" draggable="false"><span class = "item-title">Your hand</span></button>
+                    <button type = "button" class = "gallery-pick"><img src = "images/Our Story - 2.png" srcset = "images/Our%20Story%20-%202-600.webp 600w" sizes = "30vh" alt = "Your hand comic" class = "gallery-thumb" draggable="false"><span class = "item-title">Your hand</span></button>
                 </li>
                 <li data-group = "comic" data-pages = "images/Our Story - 3.png">
-                    <button type = "button" class = "gallery-pick"><img src = "images/Our Story - 3.png" alt = "Did I teached you that? comic" class = "gallery-thumb" draggable="false"><span class = "item-title">Did I teached you that?</span></button>
+                    <button type = "button" class = "gallery-pick"><img src = "images/Our Story - 3.png" srcset = "images/Our%20Story%20-%203-600.webp 600w" sizes = "30vh" alt = "Did I teached you that? comic" class = "gallery-thumb" draggable="false"><span class = "item-title">Did I teached you that?</span></button>
                 </li>
                 <li data-group = "comic" data-pages = "images/Our Story 4.png">
-                    <button type = "button" class = "gallery-pick"><img src = "images/Our Story 4.png" alt = "Welcome home comic" class = "gallery-thumb" draggable="false"><span class = "item-title">Welcome home</span></button>
+                    <button type = "button" class = "gallery-pick"><img src = "images/Our Story 4.png" srcset = "images/Our%20Story%204-600.webp 600w" sizes = "30vh" alt = "Welcome home comic" class = "gallery-thumb" draggable="false"><span class = "item-title">Welcome home</span></button>
                 </li>
                 <li data-group = "comic" data-pages = "images/Our Story - 5.png">
-                    <button type = "button" class = "gallery-pick"><img src = "images/Our Story - 5.png" alt = "Mix-up comic" class = "gallery-thumb" draggable="false"><span class = "item-title">Mix-up</span></button>
+                    <button type = "button" class = "gallery-pick"><img src = "images/Our Story - 5.png" srcset = "images/Our%20Story%20-%205-600.webp 600w" sizes = "30vh" alt = "Mix-up comic" class = "gallery-thumb" draggable="false"><span class = "item-title">Mix-up</span></button>
                 </li>
                 <li data-group = "comic" data-pages = "images/Our Story - 7.png">
-                    <button type = "button" class = "gallery-pick"><img src = "images/Our Story - 7.png" alt = "In a hurry comic" class = "gallery-thumb" draggable="false"><span class = "item-title">In a hurry</span></button>
+                    <button type = "button" class = "gallery-pick"><img src = "images/Our Story - 7.png" srcset = "images/Our%20Story%20-%207-600.webp 600w" sizes = "30vh" alt = "In a hurry comic" class = "gallery-thumb" draggable="false"><span class = "item-title">In a hurry</span></button>
                 </li>
                 <li data-group = "comic" data-pages = "images/Our Story - 6.png">
-                    <button type = "button" class = "gallery-pick"><img src = "images/Our Story - 6.png" alt = "Step-mother" class = "gallery-thumb" draggable="false"><span class = "item-title">Step-mother</span></button>
+                    <button type = "button" class = "gallery-pick"><img src = "images/Our Story - 6.png" srcset = "images/Our%20Story%20-%206-600.webp 600w" sizes = "30vh" alt = "Step-mother" class = "gallery-thumb" draggable="false"><span class = "item-title">Step-mother</span></button>
                 </li>
                 <li data-group = "ani" data-youtube = "" data-date = "" data-full = "images/gallery-4.webp" data-srcset = "images/gallery-4-800.webp 800w, images/gallery-4.webp 1300w">
                     <button type = "button" class = "gallery-pick"><img src = "images/gallery-4-800.webp" alt = "Shorekeeper Animation Art" class = "gallery-thumb" draggable="false"><span class = "item-title">[Chờ nội dung từ wiki]</span></button>
                 </li>
             </ul>
+            <span class = "gallery-star" aria-hidden = "true"><svg viewBox="-6.5 -9 13 19.5"><path d="M0-9C.7-2.3 1.6-1.1 6.5 0C1.6 1.1.7 2.5 0 10.5C-.7 2.5-1.6 1.1-6.5 0C-1.6-1.1-.7-2.3 0-9Z"/></svg></span>
+            <canvas class = "strip-bar" aria-hidden = "true"></canvas>
+            <span class = "gallery-near" aria-hidden = "true"></span>
+            <div class = "gallery-info">
+                <h3 class = "gallery-title"></h3>
+                <p class = "gallery-foot">
+                    <button type = "button" class = "gallery-open"><svg class = "open-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l15-9z"/></svg><span class = "gallery-open-label"></span></button>
+                    <a class = "gallery-post" target = "_blank" rel = "noopener">Original post on X</a>
+                    <span class = "gallery-source"></span>
+                </p>
+            </div>
+            <div class = "gallery-tabs">
+                <button type = "button" class = "gallery-tab" data-group = "trailer" aria-current = "true">Trailer</button>
+                <button type = "button" class = "gallery-tab" data-group = "art">Art</button>
+                <button type = "button" class = "gallery-tab" data-group = "comic">Comic</button>
+                <button type = "button" class = "gallery-tab" data-group = "ani">Ani</button>
+            </div>
         </section>
         <!--Stage 3: Replicate Skills page-->
         <section id = "skills" class = "screen skills">
-            <img src ="images/14.jpg" alt = "" class = "skill-backdrop" loading = "lazy">
+            <img src ="images/gallery-1.jpg" alt = "" class = "skill-backdrop" loading = "lazy">
             <video class = "skill-video" muted loop playsinline preload="none"></video> 
             <canvas class = "skill-still"></canvas>
             <div class = "skill-shade"></div>
@@ -174,9 +194,7 @@
                 All skills
             </button>
 
-            <div class = "skills-intro">
-                <h2>Skills</h2>
-            </div>
+            <h2 class = "visually-hidden">Skills</h2>
 
             <div class = "skill-hero">
                 <p class = "skill-type">Resonance Skill</p>
@@ -189,18 +207,17 @@
                         <svg class="icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5l11 7-11 7z"></path></svg>
                         <span class="video-toggle-text">Pause</span>
                     </button>
+                    <button class = "detail-jump" type = "button">Mechanics</button>
                 </div>
-                <p class = "skill-hint">Click the card to watch it</p>
-
             </div>
 
-
         <ul class="skill-cards"></ul>
+        <span class = "skill-star" aria-hidden = "true"><svg viewBox="-6.5 -9 13 19.5"><path d="M0-9C.7-2.3 1.6-1.1 6.5 0C1.6 1.1.7 2.5 0 10.5C-.7 2.5-1.6 1.1-6.5 0C-1.6-1.1-.7-2.3 0-9Z"/></svg></span>
 
         <div class="skill-details">
             <div class="read-rail" aria-hidden="true">
                 <span class="read-line"></span>
-                <span class="read-tip"></span>
+                <span class="read-tip"><svg viewBox="-6.5 -9 13 19.5"><path d="M0-9C.7-2.3 1.6-1.1 6.5 0C1.6 1.1.7 2.5 0 10.5C-.7 2.5-1.6 1.1-6.5 0C-1.6-1.1-.7-2.3 0-9Z"/></svg></span>
             </div>
             <div class="detail-what">
                 <h4>Mechanics</h4>
@@ -215,10 +232,16 @@
         </section>
         <!--Stage 4: Replicate Story Site-->
         <section id = "story" class = "screen story">
-            <div class = "story-art" aria-hidden = "true">
-                <img src = "images/story-portrait.jpg" srcset = "images/story-portrait-800.webp 800w, images/story-portrait-1200.webp 1200w, images/story-portrait.jpg 1472w" sizes = "(max-width: 1000px) 100vw, 55vw" alt = "" class = "story-photo" fetchpriority = "low">
-                <div class = "story-veil"></div>
-                <div class = "story-dim"></div>
+            <div>
+                <div class = "story-art" aria-hidden = "true">
+                    <img src = "images/story-portrait.jpg" srcset = "images/story-portrait-800.webp 800w, images/story-portrait-1200.webp 1200w, images/story-portrait.jpg 1472w" sizes = "(max-width: 1000px) 100vw, 55vw" alt = "" class = "story-plate story-photo is-on" fetchpriority = "low">
+                    <img data-src = "images/30.webp" alt = "" class = "story-plate plate-30">
+                    <img data-src = "images/26-1080.webp" alt = "" class = "story-plate plate-26">
+                    <img data-src = "images/54-1920.webp" alt = "" class = "story-plate plate-54">
+                    <img data-src = "images/14.jpg" alt = "" class = "story-plate plate-14">
+                    <div class = "story-veil"></div>
+                    <div class = "story-dim"></div>
+                </div>
             </div>
             <div class = "story-head">
                 <h2 class = "story-name">The Shorekeeper</h2>
@@ -228,6 +251,7 @@
                     <button class = "story-tab" type = "button" aria-controls = "panel-profile" aria-current = "true" data-tab = "profile">Profile</button>
                     <button class = "story-tab" type = "button" aria-controls = "panel-reports" data-tab = "reports">Reports</button>
                     <button class = "story-tab" type = "button" aria-controls = "panel-stories" data-tab = "stories">Stories</button>
+                    <span class = "story-star" aria-hidden = "true"><svg viewBox="-6.5 -9 13 19.5"><path d="M0-9C.7-2.3 1.6-1.1 6.5 0C1.6 1.1.7 2.5 0 10.5C-.7 2.5-1.6 1.1-6.5 0C-1.6-1.1-.7-2.3 0-9Z"/></svg></span>
                 </div>
                 <div class = "story-panel" id = "panel-profile">
                     <dl class = "story-facts">
@@ -241,11 +265,11 @@
                 </div>
                 <div class = "story-panel" id = "panel-reports" hidden>
                     <ol class = "story-toc" data-part = "reports"></ol>
-                    <p class = "story-cue"><span class = "cue-line"></span>Scroll to read</p>
+                    <p class = "story-hint of-record"></p>
                 </div>
                 <div class = "story-panel" id = "panel-stories" hidden>
                     <ol class = "story-toc" data-part = "stories"></ol>
-                    <p class = "story-cue"><span class = "cue-line"></span>Scroll to read</p>
+                    <p class = "story-hint" aria-live = "polite"></p>
                 </div>
             </div>
             <div class = "story-read" hidden>
@@ -265,11 +289,10 @@
                 </div>
                 <div class = "story-body">
                     <aside class = "story-rail">
-                        <p class = "story-rail-label"></p>
                         <div class = "story-rail-box">
                             <span class = "rail-line"></span>
                             <span class = "rail-fill"></span>
-                            <span class = "rail-tip"></span>
+                            <span class = "rail-tip" aria-hidden = "true"><svg viewBox="-6.5 -9 13 19.5"><path d="M0-9C.7-2.3 1.6-1.1 6.5 0C1.6 1.1.7 2.5 0 10.5C-.7 2.5-1.6 1.1-6.5 0C-1.6-1.1-.7-2.3 0-9Z"/></svg></span>
                             <ol class = "story-rail-list"></ol>
                         </div>
                     </aside>
@@ -349,6 +372,13 @@
     </main>
         <!--Stage 6: Footage-->
         <footer id = "end" class = "screen">
+        <div class = "end-scene">
+            <img src = "images/Shorekeeper-10.jpg" alt = "" class = "end-art" loading = "lazy">
+            <canvas class = "end-night" aria-hidden = "true"></canvas>
+            <span class = "end-ring" aria-hidden = "true"></span>
+            <svg class = "end-path" aria-hidden = "true"><path stroke-width="1" opacity="0.28"/><path stroke-width="1.6" opacity="0.5"/><path stroke-width="2.4" opacity="0.9"/></svg>
+            <span class = "end-star" aria-hidden = "true"><svg viewBox="-6.5 -9 13 19.5"><path d="M0-9C.7-2.3 1.6-1.1 6.5 0C1.6 1.1.7 2.5 0 10.5C-.7 2.5-1.6 1.1-6.5 0C-1.6-1.1-.7-2.3 0-9Z"/></svg></span>
+        </div>
         <figure>
             <blockquote class = "end-quote">
                 <p>"The Shorekeeper"... <br>
@@ -357,7 +387,7 @@
             </blockquote>
             <figcaption>The Shorekeeper</figcaption>
         </figure>
-            <p>Copyrights reserved to Kuro Games. Look for more at: <a href = "https://wutheringwaves.kurogames.com/en/main#resonators">Official site<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            <p class = "end-copy">Copyrights reserved to Kuro Games. Look for more at: <a href = "https://wutheringwaves.kurogames.com/en/main#resonators">Official site<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
         stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M15 3h6v6"/>
         <path d="M10 14 21 3"/>
@@ -369,31 +399,29 @@
         <p class="term-tip-title"></p>
         <p class="term-tip-text"></p>
     </div>
-    <div class="horizon" aria-hidden="true">
-        <div class="horizon-dusk"></div>
-        <div class="horizon-deep"></div>
-        <div class="horizon-glow">
-            <div class="horizon-sky"></div>
-            <div class="horizon-sea"></div>
-            <div class="horizon-sun"></div>
-        </div>
-        <div class="horizon-line"></div>
-    </div>
-
     </div>
     </div>
+    <div class = "screen-veil" aria-hidden = "true"></div>
+    <div class = "horizon" aria-hidden = "true">
+        <div class = "horizon-glow"></div>
+        <div class = "horizon-line"></div>
+    </div>
+    <span class = "rover" aria-hidden = "true"><i class = "rover-tail"></i><svg viewBox="-6.5 -9 13 19.5"><path d="M0-9C.7-2.3 1.6-1.1 6.5 0C1.6 1.1.7 2.5 0 10.5C-.7 2.5-1.6 1.1-6.5 0C-1.6-1.1-.7-2.3 0-9Z"/></svg></span>
     <dialog class = "gallery-viewer" aria-label = "Gallery viewer">
+        <canvas class = "viewer-lake" aria-hidden = "true"></canvas>
+        <span class = "viewer-shore" aria-hidden = "true"></span>
+        <span class = "viewer-star" aria-hidden = "true"><svg viewBox="-6.5 -9 13 19.5"><path d="M0-9C.7-2.3 1.6-1.1 6.5 0C1.6 1.1.7 2.5 0 10.5C-.7 2.5-1.6 1.1-6.5 0C-1.6-1.1-.7-2.3 0-9Z"/></svg></span>
         <button type = "button" class = "viewer-close">Close<kbd>Esc</kbd></button>
         <div class = "viewer-stage"></div>
         <div class = "viewer-bar">
-            <p class = "viewer-head"><span class = "tag"></span><strong class = "viewer-title"></strong></p>
-            <p class = "viewer-meta"><span class = "viewer-source"></span><a class = "viewer-post" target = "_blank" rel = "noopener">Original post on X</a><span class = "viewer-count"></span></p>
+            <p class = "viewer-head"><strong class = "viewer-title"></strong></p>
+            <p class = "viewer-meta"><span class = "viewer-source visually-hidden"></span><a class = "viewer-post" target = "_blank" rel = "noopener">Original post on X</a><span class = "viewer-count"></span></p>
         </div>
-        <button class="carousel-button viewer-prev" type="button" aria-label="Previous item">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"></path></svg>
+        <button class="viewer-prev" type="button" aria-label="Previous item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"></path></svg>
         </button>
-        <button class="carousel-button viewer-next" type="button" aria-label="Next item">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+        <button class="viewer-next" type="button" aria-label="Next item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
         </button>
     </dialog>
     <div class="flutter" aria-hidden="true"></div>

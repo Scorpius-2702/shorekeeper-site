@@ -1,0 +1,387 @@
+/* Large viewer: the same lake, seen from close by */
+.gallery-viewer {
+  --foot: 5.4rem;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background-color: #05080d;
+  color: var(--veil);
+}
+
+.gallery-viewer[open] {
+  animation: viewer-in var(--duration-2) var(--ease-decelerate);
+}
+
+@keyframes viewer-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.gallery-viewer::backdrop {
+  background: none;
+}
+
+.gallery-viewer [hidden] {
+  display: none;
+}
+
+.viewer-close,
+.viewer-prev,
+.viewer-next,
+.zoom-button,
+.zoom-level {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.gallery-viewer :is(button, a):focus-visible {
+  outline: 2px solid var(--veil);
+  outline-offset: 4px;
+}
+
+.viewer-lake {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity var(--duration-3);
+}
+
+.viewer-lake.is-ready {
+  opacity: 1;
+}
+
+.viewer-shore {
+  position: absolute;
+  height: 2px;
+  margin-top: -1px;
+  background-color: rgb(176 224 255 / 0.8);
+  transition: opacity var(--duration-2);
+}
+
+.viewer-star {
+  position: absolute;
+  width: 20px;
+  height: 30px;
+  margin: -28px 0 0 -10px;
+  pointer-events: none;
+  transition: opacity var(--duration-2);
+}
+
+.viewer-star::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 520%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  background-image: radial-gradient(
+    closest-side,
+    rgb(255 232 178 / 0.55),
+    rgb(255 214 140 / 0.2) 16%,
+    rgb(212 176 106 / 0.07) 42%,
+    transparent 78%
+  );
+}
+
+.viewer-star svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: var(--star-core);
+}
+
+.viewer-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+}
+
+.viewer-stage iframe {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border: 0;
+  background-color: #000;
+}
+
+.viewer-image {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: none;
+  transform-origin: 0 0;
+  background: center / 100% 100% no-repeat;
+  cursor: zoom-in;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.viewer-bar {
+  position: absolute;
+  left: var(--space-side);
+  right: var(--space-side);
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+  height: var(--foot);
+  isolation: isolate;
+  pointer-events: none;
+}
+
+.viewer-bar > * {
+  pointer-events: auto;
+}
+
+.viewer-head {
+  margin: 0;
+  transition: opacity var(--duration-2);
+}
+
+.viewer-title {
+  display: block;
+  font-family: var(--font-title);
+  font-style: italic;
+  font-size: clamp(1.67rem, min(4.37vh, 2.29vw), 3.12rem);
+  font-weight: 400;
+  line-height: 1.15;
+}
+
+.viewer-meta {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 1.6rem;
+  margin: 0;
+  font-size: max(1rem, 1.7vh);
+}
+
+.viewer-hint {
+  opacity: 0.74;
+}
+
+.viewer-post {
+  color: inherit;
+  text-decoration-color: rgb(232 237 246 / 0.5);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.34em;
+}
+
+.viewer-zoom {
+  display: flex;
+  align-items: center;
+}
+
+.zoom-button,
+.zoom-level {
+  min-width: 2.4rem;
+  min-height: 2.6rem;
+  opacity: 0.74;
+  transition: opacity var(--duration-1);
+}
+
+.zoom-button:hover,
+.zoom-button:focus-visible,
+.zoom-level:hover,
+.zoom-level:focus-visible {
+  opacity: 1;
+}
+
+.zoom-button:disabled,
+.zoom-level:disabled {
+  cursor: default;
+}
+
+.zoom-level,
+.viewer-page,
+.viewer-count {
+  font-family: var(--font-data);
+  font-size: 0.86em;
+}
+
+.viewer-close {
+  position: absolute;
+  right: calc(var(--space-side) - 0.6rem);
+  top: 0.75rem;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 2.7rem;
+  padding: 0 0.6rem;
+  opacity: 0.86;
+}
+
+.viewer-close kbd {
+  font-family: var(--font-data);
+  font-size: 0.8em;
+  opacity: 0.66;
+}
+
+.viewer-prev,
+.viewer-next {
+  position: absolute;
+  top: calc(50% - 1.8rem);
+  display: grid;
+  place-items: center;
+  width: 3.6rem;
+  height: 3.6rem;
+  opacity: 0.68;
+  transition: opacity var(--duration-1);
+}
+
+.viewer-prev {
+  left: 1.1rem;
+}
+
+.viewer-next {
+  right: 1.1rem;
+}
+
+.viewer-prev svg,
+.viewer-next svg {
+  width: 1.7rem;
+  height: 1.7rem;
+  transition: transform var(--duration-2) var(--out);
+}
+
+.viewer-prev:is(:hover, :focus-visible),
+.viewer-next:is(:hover, :focus-visible) {
+  opacity: 1;
+}
+
+.viewer-prev:hover svg {
+  transform: translateX(-4px);
+}
+
+.viewer-next:hover svg {
+  transform: translateX(4px);
+}
+
+/* Zoomed in to read: the lake steps back */
+.is-zoomed :is(.viewer-lake, .viewer-shore, .viewer-star, .viewer-head) {
+  opacity: 0;
+}
+
+.is-zoomed .viewer-hint {
+  display: none;
+}
+
+.is-zoomed :is(.viewer-meta, .viewer-close) {
+  padding: 0 0.9rem;
+  background-color: #05080d;
+  opacity: 1;
+}
+
+.is-zoomed .viewer-meta {
+  margin-right: -0.9rem;
+}
+
+.is-zoomed .viewer-close {
+  margin-right: -0.3rem;
+}
+
+.is-zoomed :is(.viewer-stage, .viewer-image) {
+  cursor: grab;
+}
+
+.is-dragging :is(.viewer-stage, .viewer-image) {
+  cursor: grabbing;
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .gallery-viewer {
+    --foot: 8.6rem;
+  }
+
+  .viewer-bar {
+    left: 5.4vw;
+    right: 5.4vw;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 0;
+    padding-top: 1.5rem;
+  }
+
+  .viewer-head {
+    display: flex;
+    align-items: flex-end;
+    height: calc(min(7.6vw, 2rem) * 1.15);
+  }
+
+  .viewer-title {
+    font-size: min(7.6vw, 2rem);
+    text-wrap: balance;
+  }
+
+  .viewer-meta {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0.95rem;
+    justify-content: center;
+    gap: 1rem;
+    height: 2.7rem;
+  }
+
+  .viewer-hint,
+  .viewer-zoom {
+    display: none;
+  }
+
+  .viewer-close {
+    right: calc(5.4vw - 0.6rem);
+    top: 0.4rem;
+  }
+
+  .viewer-close kbd {
+    display: none;
+  }
+
+  .viewer-prev,
+  .viewer-next {
+    top: auto;
+    bottom: 0.5rem;
+    z-index: 1;
+  }
+
+  .viewer-prev {
+    left: 1.6vw;
+  }
+
+  .viewer-next {
+    right: 1.6vw;
+  }
+}
+
+/* On a standing tablet the reflection ends above the title */
+@media (max-aspect-ratio: 1/1) and (min-width: 600px) {
+  .gallery-viewer {
+    --foot: 11.5rem;
+  }
+
+  .viewer-bar {
+    padding-top: 4.4rem;
+  }
+}

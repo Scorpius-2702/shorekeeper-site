@@ -1,0 +1,381 @@
+/* Gallery: one lake per group */
+#gallery {
+  --shore: 56%;
+  position: relative;
+  height: 100vh;
+  overflow: hidden;
+  overflow: clip;
+  isolation: isolate;
+  background: linear-gradient(#070b13, #0f1b2a var(--shore), #0b1420 var(--shore), #05080d);
+  touch-action: pan-y;
+  cursor: grab;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+#gallery.is-held,
+#gallery.is-held .gallery-pick {
+  cursor: grabbing;
+}
+
+.gallery-lake {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity var(--duration-4) linear;
+}
+
+.gallery-lake.is-ready {
+  opacity: 1;
+}
+
+.gallery-pick,
+.gallery-open,
+.gallery-tab {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* Pictures on the shore */
+.gallery-list {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  isolation: isolate;
+}
+
+.gallery-list li {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.gallery-pick {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.gallery-pick::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  z-index: 1;
+  height: 2px;
+  background-color: rgb(176 224 255 / 0.75);
+}
+
+.gallery-pick::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-color: #0a1626;
+  opacity: var(--far, 0);
+}
+
+.gallery-list li:hover .gallery-pick::after {
+  opacity: calc(var(--far, 0) * 0.55);
+}
+
+.gallery-pick:focus-visible {
+  outline: 2px solid var(--veil);
+  outline-offset: 6px;
+}
+
+.gallery-thumb {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+}
+
+.item-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.gallery-list .is-missing .gallery-thumb {
+  visibility: hidden;
+}
+
+.gallery-list .is-missing .gallery-pick {
+  background-image: linear-gradient(#132235, #0c1624);
+}
+
+.gallery-list .is-missing .item-title {
+  inset: auto 1.4rem 1.2rem;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip-path: none;
+  color: #c6d8ec;
+  font-family: var(--font-title);
+  font-style: italic;
+  font-size: 1.56rem;
+  line-height: 1.2;
+  text-align: left;
+}
+
+/* The star, the butterfly and the name of a far picture */
+.gallery-star {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  width: 20px;
+  height: 30px;
+  margin: -28px 0 0 -10px;
+  pointer-events: none;
+}
+
+.gallery-star::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 520%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  background-image: radial-gradient(
+    closest-side,
+    rgb(255 232 178 / 0.55),
+    rgb(255 214 140 / 0.2) 16%,
+    rgb(212 176 106 / 0.07) 42%,
+    transparent 78%
+  );
+}
+
+.gallery-star svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: var(--star-core);
+}
+
+.strip-bar {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  width: 72px;
+  height: 72px;
+  margin: -40px 0 0 -36px;
+  pointer-events: none;
+}
+
+.gallery-near {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  width: max-content;
+  max-width: 12.5rem;
+  font-size: max(0.98rem, 1.6vh);
+  line-height: 1.3;
+  text-align: center;
+  text-wrap: balance;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--duration-1);
+}
+
+.gallery-near.is-on {
+  opacity: 1;
+}
+
+/* Title, open button and groups */
+.gallery-info {
+  position: absolute;
+  left: var(--space-side);
+  bottom: 2rem;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.gallery-title {
+  margin: 0;
+  font-family: var(--font-title);
+  font-style: italic;
+  font-size: clamp(1.77rem, min(5.15vh, 2.45vw), 4.16rem);
+  font-weight: 400;
+  line-height: 1.14;
+  text-wrap: balance;
+}
+
+.gallery-foot {
+  display: flex;
+  align-items: baseline;
+  gap: 1.5rem;
+  max-width: none;
+  min-height: 2.6rem;
+  margin: min(5vh, 2.4vw) 0 0;
+  font-size: max(1rem, 1.75vh);
+  line-height: 2.6rem;
+}
+
+.gallery-open,
+.gallery-post {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  min-height: 2.6rem;
+  color: inherit;
+  font-weight: 500;
+  pointer-events: auto;
+}
+
+.gallery-info [hidden] {
+  display: none;
+}
+
+.gallery-open-label,
+.gallery-post {
+  text-decoration: underline;
+  text-decoration-color: rgb(232 237 246 / 0.5);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.34em;
+  transition: text-decoration-color var(--duration-1);
+}
+
+.gallery-open:hover .gallery-open-label,
+.gallery-post:hover {
+  text-decoration-color: currentColor;
+}
+
+.open-play {
+  width: 0.72em;
+  height: 0.72em;
+  fill: currentColor;
+}
+
+#gallery[data-group="art"] .open-play,
+#gallery[data-group="comic"] .open-play {
+  display: none;
+}
+
+.gallery-source {
+  opacity: 0.74;
+}
+
+.gallery-tabs {
+  position: absolute;
+  right: var(--space-side);
+  bottom: 2rem;
+  z-index: 1;
+  display: flex;
+  gap: 1.9rem;
+  font-size: max(1rem, 1.75vh);
+}
+
+.gallery-tab {
+  min-height: 2.6rem;
+  opacity: 0.68;
+  transition: opacity var(--duration-1);
+}
+
+.gallery-tab:hover,
+.gallery-tab:focus-visible,
+.gallery-tab[aria-current] {
+  opacity: 1;
+}
+
+.gallery-tab:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+#gallery.is-waiting :is(.gallery-star, .strip-bar, .gallery-info, .gallery-tabs) {
+  opacity: 0;
+}
+
+.gallery-open:focus-visible,
+.gallery-post:focus-visible,
+.gallery-tab:focus-visible {
+  outline: 2px solid var(--veil);
+  outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #gallery.is-held .gallery-info {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 1000px) {
+  #gallery {
+    height: 100svh;
+    min-height: 100svh;
+  }
+}
+
+@media (max-aspect-ratio: 1/1) {
+  #gallery {
+    --shore: 48%;
+  }
+
+  .gallery-tabs {
+    right: auto;
+    left: 5.4vw;
+    top: 4.1rem;
+    bottom: auto;
+    gap: 1.5rem;
+  }
+
+  .gallery-info {
+    left: 5.4vw;
+    right: 5.4vw;
+    bottom: 1rem;
+  }
+
+  .gallery-foot {
+    margin-top: max(1.9rem, 6.4vw);
+  }
+}
+
+/* Without script the pictures stand in a plain grid */
+#gallery:not(.has-lake) {
+  height: auto;
+}
+
+#gallery:not(.has-lake) .gallery-list {
+  position: static;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: 2rem;
+  align-items: end;
+  padding: 7rem var(--space-side) 3rem;
+}
+
+#gallery:not(.has-lake) :is(.gallery-list li, .gallery-pick, .item-title) {
+  position: static;
+}
+
+#gallery:not(.has-lake) .item-title {
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip-path: none;
+}
+
+#gallery:not(.has-lake) :is(.gallery-lake, .gallery-star, .strip-bar, .gallery-info, .gallery-tabs) {
+  display: none;
+}
