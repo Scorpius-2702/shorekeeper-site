@@ -166,9 +166,7 @@ function buildTrack(track, index) {
   const time = document.createElement('span');
   time.className = 'music-time';
   time.textContent = '-:--';
-  const field = document.createElement('span');
-  field.className = 'music-field';
-  button.append(field, title, time);
+  button.append(title, time);
   button.addEventListener('click', () => {
     pickTrack(index);
   });
@@ -188,6 +186,7 @@ function buildTrack(track, index) {
 async function loadMusic() {
   const response = await fetch('data/music.json');
   musicTracks = await response.json();
+  musicBox.style.setProperty('--songs', Math.max(4, musicTracks.length));
   for (let i = 0; i < musicTracks.length; i++) {
     musicList.append(buildTrack(musicTracks[i], i));
   }

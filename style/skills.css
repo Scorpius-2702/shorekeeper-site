@@ -222,6 +222,7 @@
 
 .skill-card {
   position: relative;
+  z-index: 1;
   overflow: hidden;
 }
 
@@ -246,80 +247,58 @@
   inset: -1rem 0 calc(var(--lip) * -0.5) 0;
   overflow: hidden;
   isolation: isolate;
-  background-image: linear-gradient(180deg, #03060b, #070d17 34%, #0b1321 62%, #121c30 86%, #182540);
+  background:
+    linear-gradient(rgb(3 6 16 / 0.84), rgb(3 6 16 / 0.72) 6%, rgb(3 6 16 / 0.26) 14%, transparent 25%) 0 1rem / 100% 100vh
+      no-repeat,
+    linear-gradient(transparent 50%, rgb(6 11 27 / 0.68) 66%, rgb(7 12 28 / 0.95) 84%) 0 1rem / 100% 100vh;
   box-shadow:
-    inset 1px 0 0 rgb(150 180 255 / 0.13),
-    inset -1.5px 0 0 #010306;
+    inset 1px 0 0 rgb(170 196 255 / 0.2),
+    inset -1.5px 0 0 rgb(1 3 8 / 0.85);
 }
 
 .card-face::after {
   content: "";
   position: absolute;
   inset: 0;
-  background-image: linear-gradient(
-    to bottom,
-    rgb(5 10 24 / 0.5),
-    transparent 22%,
-    transparent 46%,
-    rgb(9 15 27 / 0.86) 78%
-  );
+  background-image: linear-gradient(to bottom, transparent 82%, rgb(24 37 64 / 0.9));
 }
 
-/* One picture of her under the lacquer: it stays still when a key goes down */
+/* One painting over all six keys. The key under the pointer spreads its own over the whole keyboard */
 .keys-art {
-  --w: min(76.8vw, 161.6vh);
   position: absolute;
   inset: 0;
-  z-index: 1;
+  z-index: 0;
   overflow: hidden;
-  mix-blend-mode: screen;
+  background-color: #04081a;
   pointer-events: none;
-  mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.5), #000 21%, #000 45%, rgb(0 0 0 / 0.14) 76%);
 }
 
-.art-base,
-.art-lit {
+.art-strip,
+.art-shade {
   position: absolute;
-  left: calc(50cqw - var(--w) * 0.3305);
-  top: calc(var(--w) * -0.028);
-  width: var(--w);
-  aspect-ratio: 16 / 9;
-  background: url("../images/cinematic.jpg") center / 100% 100% no-repeat;
-  mask-image: radial-gradient(
-    calc(var(--w) * 0.322) calc(var(--w) * 0.41) at 32.85% 38%,
-    #000 26%,
-    rgb(0 0 0 / 0.88) 42%,
-    rgb(0 0 0 / 0.55) 60%,
-    rgb(0 0 0 / 0.22) 78%,
-    rgb(0 0 0 / 0.06) 91%,
-    transparent
-  );
-}
-
-.art-base {
-  opacity: 0.6;
-  transition: opacity 0.9s;
-}
-
-/* The light under the pointer */
-.art-spot {
-  position: absolute;
-  left: 0;
+  left: calc(100% / 6 * var(--i));
   top: 0;
-  width: 84vh;
-  height: 84vh;
-  overflow: hidden;
+  width: calc(100% / 6 + 0.5px);
+  height: 100%;
+}
+
+.art-shade {
+  background-color: rgb(4 9 28);
+  opacity: calc(0.24 - 0.24 * var(--hit, 0));
+  transition: opacity 0.9s cubic-bezier(0.3, 0, 0.5, 1);
+}
+
+.art-shade.is-lit {
   opacity: 0;
-  mask-image: radial-gradient(closest-side, #000, rgb(0 0 0 / 0.72) 30%, rgb(0 0 0 / 0.26) 64%, transparent);
-  transition: opacity 0.9s;
+  transition: opacity 0.28s cubic-bezier(0.25, 0.6, 0.3, 1);
 }
 
-.has-light .art-base {
-  opacity: 0.4;
+.is-played .art-shade {
+  transition: none;
 }
 
-.has-light .art-spot {
-  opacity: 0.78;
+.art-step {
+  display: none;
 }
 
 .card-lift {
@@ -501,10 +480,14 @@
   pointer-events: none;
 }
 
-/* Copy of the closed keys that slides down and up */
+/* Copy of the closed keys that slides down and up, each key with its own slice of the painting */
 .keys-ghost {
   z-index: 3;
   pointer-events: none;
+}
+
+.keys-ghost .keys-art {
+  background: none;
 }
 
 /* Small keys under an open skill */
@@ -526,7 +509,7 @@
 
 .is-mini .card-face {
   inset: 0;
-  background-image: linear-gradient(180deg, #0a111e, #121c30 70%, #182540);
+  background: linear-gradient(180deg, #0a111e, #121c30 70%, #182540);
 }
 
 .is-mini .keys-art,
@@ -785,31 +768,48 @@
 
   .card-face {
     inset: 0;
-    background-image: linear-gradient(180deg, #04070d, #0b1220 70%, #16223a);
+    background: linear-gradient(180deg, rgb(4 7 13 / 0.1), rgb(11 18 32 / 0.3) 70%, rgb(22 34 58 / 0.62));
   }
 
   .card-face::after {
-    background-image: linear-gradient(90deg, rgb(5 9 17 / 0.5), transparent 70%);
+    background-image: none;
   }
 
   .keys-art {
-    --w: 250vw;
     top: 4.2rem;
-    bottom: auto;
-    height: calc(var(--step) * 4);
-    mask-image: linear-gradient(90deg, transparent 16%, rgb(0 0 0 / 0.45) 46%, #000 76%), linear-gradient(#000 80%, transparent);
-    mask-composite: intersect;
   }
 
-  .art-base {
-    left: calc(var(--w) * -0.092);
-    top: calc(var(--w) * -0.03);
-    opacity: 0.5;
-    mask-image: none;
+  .keys-art::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: linear-gradient(90deg, rgb(3 6 16 / 0.8) 30%, rgb(3 6 16 / 0.52) 72%, transparent 100%);
   }
 
-  .art-spot {
+  .art-strip,
+  .art-shade {
     display: none;
+  }
+
+  .art-step {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(var(--step) * var(--i));
+    display: block;
+    height: var(--step);
+    overflow: hidden;
+    mask-image: linear-gradient(90deg, transparent var(--from), #000 calc(var(--from) + 26vw));
+  }
+
+  .art-step img {
+    position: absolute;
+    left: var(--from);
+    top: 50%;
+    width: 78vw;
+    height: max(42vw, 100%);
+    object-fit: cover;
+    transform: translateY(-50%);
   }
 
   .card-lip::before {

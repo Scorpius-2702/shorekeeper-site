@@ -44,7 +44,7 @@ function whenStill(callback) {
   });
 }
 
-function openCanvas(canvas, painter) {
+function startCanvas(canvas, painter) {
   const gl = canvas.getContext('webgl2', {
     alpha: true,
     premultipliedAlpha: true,
@@ -69,6 +69,18 @@ function openCanvas(canvas, painter) {
   );
   add(gl.FRAGMENT_SHADER, painter);
   gl.linkProgram(program);
+  return { gl, program, compiler: gl.getExtension('KHR_parallel_shader_compile') };
+}
+
+function canvasReady({ gl, program, compiler }) {
+  return compiler === null || gl.getProgramParameter(program, compiler.COMPLETION_STATUS_KHR);
+}
+
+function openCanvas(canvas, painter, begun = startCanvas(canvas, painter)) {
+  if (begun === null) {
+    return null;
+  }
+  const { gl, program } = begun;
   if (gl.getProgramParameter(program, gl.LINK_STATUS) === false) {
     console.warn(gl.getProgramInfoLog(program));
     return null;

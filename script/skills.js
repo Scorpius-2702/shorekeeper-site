@@ -54,37 +54,151 @@ function pressKey(index) {
 }
 
 const keysArt = document.createElement('li');
-const artLit = cardPart('art-lit');
-const artSpot = cardPart('art-spot', artLit);
-const artLight = { x: 0, y: 0 };
-let slideLight = null;
+const artShades = [];
+const stepFrom = [40, 41, 58, 51, 45, 40];
+const artNow = { lit: -1, from: 0, painting: -1, since: 0, wait: null };
+const paintings = [
+  { file: 'images/keys-rest.webp', focus: [0.685, 0.57], place: [0.75, 0.585], zoom: 1.2, crop: 0.155 },
+  { file: 'images/keys-origin-calculus.webp', focus: [0.655, 0.62], place: [0.575, 0.6], zoom: 1.24, crop: 0 },
+  { file: 'images/keys-chaos-theory.webp', focus: [0.565, 0.27], place: [0.56, 0.27], zoom: 1.12, crop: 0.103 },
+  { file: 'images/keys-end-loop.webp', focus: [0.31, 0.66], place: [0.42, 0.5], zoom: 1.36, crop: 0 },
+  { file: 'images/keys-astral-chord.webp', focus: [0.4, 0.56], place: [0.47, 0.42], zoom: 1.15, crop: 0 },
+  { file: 'images/keys-proof-of-existence.webp', focus: [0.475, 0.36], place: [0.475, 0.37], zoom: 1.06, crop: 0 },
+  { file: 'images/keys-binary-butterfly.webp', focus: [0.625, 0.33], place: [0.5, 0.33], zoom: 1.12, crop: 0 }
+];
 
 function buildKeysArt() {
   keysArt.className = 'keys-art';
   keysArt.setAttribute('aria-hidden', 'true');
-  keysArt.append(cardPart('art-base'), artSpot);
+  cards.forEach((card, i) => {
+    const shade = cardPart('art-shade');
+    shade.style.setProperty('--i', i);
+    artShades.push(shade);
+  });
+  keysArt.append(...artShades, ...paintings.slice(1).map(({ file }, i) => {
+    const step = cardPart('art-step');
+    const picture = new Image();
+    picture.loading = 'lazy';
+    picture.alt = '';
+    picture.src = file.replace('.webp', '-phone.webp');
+    step.style.setProperty('--i', i);
+    step.style.setProperty('--from', `${stepFrom[i]}vw`);
+    step.append(picture);
+    return step;
+  }));
   cardList.append(keysArt);
+  turnPainting();
 }
 
-function placeLight() {
-  const half = artSpot.offsetWidth / 2;
-  artSpot.style.transform = `translate3d(${artLight.x - half}px, ${artLight.y - half}px, 0)`;
-  artLit.style.transform = `translate3d(${half - artLight.x}px, ${half - artLight.y}px, 0)`;
-}
-
-function moveLight(x, y) {
-  if (cardList.classList.contains('has-light') === false) {
-    gsap.killTweensOf(artLight);
-    Object.assign(artLight, { x, y });
-    slideLight = {
-      x: gsap.quickTo(artLight, 'x', { duration: 0.7, ease: 'power3.out' }),
-      y: gsap.quickTo(artLight, 'y', { duration: 0.7, ease: 'power3.out', onUpdate: placeLight })
-    };
-    placeLight();
-    cardList.classList.add('has-light');
+function readyPainting(painting) {
+  if (painting.ready === undefined) {
+    painting.image = new Image();
+    painting.image.fetchPriority = 'low';
+    painting.image.src = painting.file;
+    painting.ready = painting.image.decode().then(
+      () => true,
+      () => {
+        console.warn('Missing picture for the keys:', painting.file);
+        return false;
+      }
+    );
   }
-  slideLight.x(x);
-  slideLight.y(y);
+  return painting.ready;
+}
+
+function fitLayer(layer) {
+  const { image, file, focus, place, zoom, crop } = layer.painting;
+  const width = keysArt.clientWidth;
+  const height = keysArt.clientHeight;
+  const scale = zoom * Math.max(width / image.naturalWidth, height / image.naturalHeight);
+  const wide = image.naturalWidth * scale;
+  const high = image.naturalHeight * scale;
+  const x = gsap.utils.clamp(width - wide, 0, place[0] * width - focus[0] * wide);
+  const y = gsap.utils.clamp(height - high, -crop * high, place[1] * height - focus[1] * high);
+  layer.childNodes.forEach((strip, i) => {
+    strip.style.background = `url("${file}") ${x - (width / 6) * i}px ${y}px / ${wide}px ${high}px no-repeat`;
+  });
+}
+
+function hangPainting(painting) {
+  const layer = cardPart('art-layer', ...cards.map((card, i) => {
+    const strip = cardPart('art-strip');
+    strip.style.setProperty('--i', i);
+    return strip;
+  }));
+  layer.painting = painting;
+  fitLayer(layer);
+  artShades[0].before(layer);
+  return layer;
+}
+
+function spreadPainting(layer, from) {
+  const last = [...layer.childNodes].map((strip, i) => {
+    const far = Math.abs(i - from);
+    if (far > 0 && reduceMotion === false) {
+      const dip = 5.5 * Math.exp(-0.3 * far);
+      cards[i].querySelector('.card-press').animate(
+        [{ transform: 'none' }, { transform: `translateY(${dip}px)`, offset: 0.32 }, { transform: 'none' }],
+        { duration: 460, delay: far * 62, easing: 'ease-in-out', composite: 'add' }
+      );
+    }
+    return strip.animate([{ opacity: 0 }, { opacity: 1 }], {
+      duration: reduceMotion ? 150 : 380,
+      delay: reduceMotion ? 0 : far * 62,
+      easing: 'cubic-bezier(0.3, 0, 0.3, 1)',
+      fill: 'backwards'
+    });
+  });
+  Promise.all(last.map((move) => move.finished)).then(() => {
+    while (layer.previousSibling !== null) {
+      layer.previousSibling.remove();
+    }
+  });
+}
+
+async function turnPainting() {
+  artNow.wait = null;
+  if (screenTimeline !== null) {
+    waitPainting(150);
+    return;
+  }
+  const number = artNow.lit + 1;
+  if (narrowScreen.matches || (await readyPainting(paintings[number])) === false) {
+    return;
+  }
+  const still = skillIndex === -1 && keysTimeline === null && number === artNow.lit + 1;
+  if (still && number !== artNow.painting) {
+    artNow.painting = number;
+    spreadPainting(hangPainting(paintings[number]), artNow.from);
+  }
+}
+
+function waitPainting(time) {
+  clearTimeout(artNow.wait);
+  artNow.wait = setTimeout(turnPainting, time);
+}
+
+function lightKey(index) {
+  if (index === artNow.lit) {
+    return;
+  }
+  artShades[artNow.lit]?.classList.remove('is-lit');
+  artShades[index]?.classList.add('is-lit');
+  artNow.from = index === -1 ? artNow.lit : index;
+  artNow.lit = index;
+  artNow.since = performance.now();
+  waitPainting(index === -1 ? 420 : 110);
+}
+
+function lightPointed() {
+  const focused = cards.findIndex((card) => card.matches(':has(:focus-visible)'));
+  lightKey(focused === -1 ? cards.findIndex((card) => card.matches(':hover')) : focused);
+}
+
+async function loadPaintings() {
+  for (const painting of paintings) {
+    await readyPainting(painting);
+  }
 }
 
 function playKeys(x) {
@@ -92,14 +206,16 @@ function playKeys(x) {
   cardList.classList.add('is-played');
   cards.forEach((card, i) => {
     const gap = (x - (i + 0.5) * width) / width;
-    card.style.setProperty('--hit', Math.exp(-gap * gap * 2.6).toFixed(3));
+    const hit = Math.exp(-gap * gap * 2.6).toFixed(3);
+    card.style.setProperty('--hit', hit);
+    artShades[i].style.setProperty('--hit', hit);
   });
 }
 
 function releaseKeys() {
   cardList.classList.remove('is-played');
-  for (const card of cards) {
-    card.style.removeProperty('--hit');
+  for (const part of [...cards, ...artShades]) {
+    part.style.removeProperty('--hit');
   }
 }
 
@@ -122,7 +238,7 @@ function buildGhost(pressed = -1) {
     copy.classList.remove('is-active', 'is-lit');
   }
   if (pressed !== -1) {
-    const moving = '.card-press, .card-lift, .card-short, .card-icon';
+    const moving = '.card-press, .card-lift, .card-short, .card-icon, .art-strip, .art-shade';
     const parts = ghost.querySelectorAll(moving);
     cardList.querySelectorAll(moving).forEach((part, i) => {
       const { opacity, transform } = getComputedStyle(part);
@@ -134,6 +250,14 @@ function buildGhost(pressed = -1) {
   }
   skillsScreen.append(ghost);
   return ghost;
+}
+
+function ghostKeys(ghost) {
+  const slices = [...ghost.querySelectorAll('.art-strip, .art-shade')];
+  return [...ghost.querySelectorAll('.skill-card')].map((card, i) => [
+    card,
+    ...slices.filter((slice) => slice.style.getPropertyValue('--i') === `${i}`)
+  ]);
 }
 
 function placeStar(index, time = 0) {
@@ -377,16 +501,13 @@ function openSkill(index) {
       keysTimeline = null;
     }
   });
+  ghostKeys(ghost).forEach((parts, i) => {
+    const wait = 0.14 + Math.abs(i - index) * 0.035;
+    keysTimeline.to(parts, { y: window.innerHeight, duration: 0.78, ease: 'power3.inOut' }, wait);
+  });
   keysTimeline
-    .to(ghost.querySelector('.keys-art'), { opacity: 0, duration: 0.34, ease: 'power1.in' }, 0)
     .to(ghost.querySelectorAll('.card-label'), { autoAlpha: 0, duration: 0.16 }, 0.1)
     .to(ghost.querySelectorAll('.key-black'), { yPercent: -108, duration: 0.5, ease: 'power3.in', stagger: 0.02 }, 0.1)
-    .to(ghost.querySelectorAll('.skill-card'), {
-      y: window.innerHeight,
-      duration: 0.78,
-      ease: 'power3.inOut',
-      stagger: { each: 0.035, from: index }
-    }, 0.14)
     .add(() => ghost.remove())
     .fromTo(skillStar, { y: -40, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: 'power2.out' }, 0.7)
     .fromTo('.skill-close', { '--seen': 0 }, { '--seen': 1, duration: 0.4 }, 0.9);
@@ -401,6 +522,8 @@ function shutSkill(index) {
   updatePaging();
   updateCurrentLink();
   skillsScreen.classList.remove('is-closing');
+  lightPointed();
+  waitPainting(420);
   if (skillIndex === -1 && currentScreen === skillsScreen) {
     cards[index].querySelector('.card-button').focus({ preventScroll: narrowScreen.matches === false });
   }
@@ -432,18 +555,15 @@ function closeSkill() {
       ghost.remove();
     }
   });
+  ghostKeys(ghost).forEach((parts, i) => {
+    const wait = Math.abs(i - index) * 0.028;
+    keysTimeline.from(parts, { y: window.innerHeight, duration: 0.6, ease: 'power3.inOut' }, wait);
+  });
   keysTimeline
     .to(skillStar, { opacity: 0, duration: 0.15 }, 0)
-    .from(ghost.querySelectorAll('.skill-card'), {
-      y: window.innerHeight,
-      duration: 0.6,
-      ease: 'power3.inOut',
-      stagger: { each: 0.028, from: index }
-    }, 0)
     .add(() => cards[index].classList.remove('is-active'), 0.25)
     .from(ghost.querySelectorAll('.key-black'), { yPercent: -108, duration: 0.42, ease: 'power3.out', stagger: 0.03 }, 0.36)
-    .from(ghost.querySelectorAll('.card-label'), { autoAlpha: 0, duration: 0.28, stagger: 0.03 }, 0.5)
-    .from(ghost.querySelector('.keys-art'), { opacity: 0, duration: 0.5, ease: 'power1.out' }, 0.5);
+    .from(ghost.querySelectorAll('.card-label'), { autoAlpha: 0, duration: 0.28, stagger: 0.03 }, 0.5);
 }
 
 document.querySelector('.skill-close').addEventListener('click', closeSkill);
@@ -460,14 +580,41 @@ document.querySelector('.detail-jump').addEventListener('click', () => {
 });
 
 cardList.addEventListener('pointermove', (event) => {
-  if (event.pointerType === 'mouse' && reduceMotion === false && skillIndex === -1 && keysArt.offsetWidth > 0) {
-    const box = cardList.getBoundingClientRect();
-    moveLight(event.clientX - box.left, event.clientY - box.top);
+  if (event.pointerType !== 'mouse' || skillIndex !== -1) {
+    return;
+  }
+  lightKey(cards.indexOf(event.target.closest('.skill-card')));
+  const passing = Math.hypot(event.movementX, event.movementY) > 6 && performance.now() - artNow.since < 420;
+  if (artNow.wait !== null && passing) {
+    waitPainting(110);
   }
 });
 
 cardList.addEventListener('pointerleave', () => {
-  cardList.classList.remove('has-light');
+  lightKey(-1);
+});
+
+cardList.addEventListener('focusin', (event) => {
+  if (event.target.matches(':focus-visible') && skillIndex === -1) {
+    lightKey(cards.indexOf(event.target.closest('.skill-card')));
+  }
+});
+
+cardList.addEventListener('focusout', lightPointed);
+
+window.addEventListener('load', () => {
+  if (narrowScreen.matches === false) {
+    setTimeout(whenStill, 4400, loadPaintings);
+  }
+});
+
+window.addEventListener('resize', () => {
+  if (narrowScreen.matches === false) {
+    keysArt.querySelectorAll('.art-layer').forEach(fitLayer);
+    if (artNow.painting === -1) {
+      turnPainting();
+    }
+  }
 });
 
 window.addEventListener('resize', () => {
