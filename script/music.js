@@ -184,8 +184,8 @@ function buildTrack(track, index) {
 }
 
 async function loadMusic() {
-  const response = await fetch('data/music.json');
-  musicTracks = await response.json();
+  const panel = document.querySelector('.music-panel');
+  musicTracks = await readData('data/music.json', panel, 'The songs did not load.', loadMusic);
   musicBox.style.setProperty('--songs', Math.max(4, musicTracks.length));
   for (let i = 0; i < musicTracks.length; i++) {
     musicList.append(buildTrack(musicTracks[i], i));

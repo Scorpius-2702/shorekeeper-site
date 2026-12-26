@@ -23,12 +23,15 @@ const langButtons = storyScreen.querySelectorAll('.lang-button');
 const storyLangs = { en: [], vi: [] };
 let storyLang = localStorage.getItem('story-lang') === 'vi' ? 'vi' : 'en';
 let storyPart = 'profile';
+let storyAsked = null;
+let storyClosing = null;
 let storyChapter = 0;
 let storyProgress = 0;
 let storyContext = null;
 let plateShown = storyPhoto;
 let platesAsked = false;
 let railStops = [];
+const storySong = 0;
 
 function splitBlocks(text) {
   const blocks = text.replace(/\r\n/g, '\n').trim().split(/\n\s*\n/);
@@ -192,6 +195,50 @@ function buildNext(labelText, titleText, onClick) {
   return button;
 }
 
+function buildSong() {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'story-song';
+  button.hidden = true;
+  const keys = musicToggle.querySelector('.music-bars').cloneNode(true);
+  const title = document.createElement('span');
+  title.className = 'story-song-title';
+  button.append(keys, title);
+  button.addEventListener('click', () => {
+    if (currentTrack === storySong) {
+      setMusic(musicToggle.getAttribute('aria-pressed') === 'false');
+    } else {
+      pickTrack(storySong);
+    }
+  });
+  return button;
+}
+
+function showSong() {
+  const track = musicTracks[storySong];
+  if (track === undefined) {
+    return;
+  }
+  const [latin, english] = trackNames(track);
+  const playing = currentTrack === storySong && musicToggle.getAttribute('aria-pressed') === 'true';
+  for (const lang of Object.values(storyLangs)) {
+    const button = lang.at(-1)?.element.querySelector('.story-song');
+    if (button === undefined || button === null) {
+      continue;
+    }
+    const title = button.querySelector('.story-song-title');
+    const line = document.createElement('i');
+    line.textContent = english ?? '';
+    title.replaceChildren(latin, line);
+    button.setAttribute('aria-pressed', String(playing));
+    button.setAttribute('aria-label', `${playing ? 'Pause' : 'Play'} ${track.title}`);
+    button.hidden = false;
+  }
+}
+
+music.addEventListener('statechange', showSong);
+new MutationObserver(showSong).observe(musicList, { childList: true });
+
 async function readyPlate(plate) {
   if (plate.hasAttribute('src') === false) {
     plate.src = plate.dataset.src;
@@ -295,7 +342,7 @@ function fillToc(part) {
 function linkStories(chapters) {
   for (let i = 0; i < chapters.length; i++) {
     if (i === chapters.length - 1) {
-      chapters[i].element.append(buildNext('End of stories', 'Back to profile', closeStory));
+      chapters[i].element.append(buildSong(), buildNext('End of stories', 'Back to profile', closeStory));
     } else {
       chapters[i].element.append(buildNext('Next story', chapters[i + 1].title, () => {
         goToChapter(i + 1);
@@ -312,47 +359,59 @@ async function readText(file) {
   return response.text();
 }
 
-async function loadStory() {
-  const response = await fetch('data/story.json');
-  const files = await response.json();
-  for (const part of ['reports', 'stories']) {
-    const box = storyScreen.querySelector(`.story-text[data-part="${part}"]`);
-    const texts = [];
-    const textsVi = [];
-    for (const file of files[part]) {
-      const text = await readText(file);
-      if (text === null) {
-        console.warn(`Story file not found: ${file}`);
-        continue;
-      }
-      texts.push(text);
-      if (part === 'stories') {
-        const textVi = await readText(file.replace('story/', 'story/vi/'));
-        textsVi.push(textVi === null ? text : textVi);
-      }
-    }
-    if (part === 'reports') {
-      const chapters = storyParts.reports.chapters;
-      for (let i = 0; i < texts.length; i++) {
-        chapters.push(buildRecord(texts[i], i));
-        box.append(chapters[i].element);
-      }
-      box.append(buildNext('Next part', 'Stories', () => {
-        openStoryPart('stories', true);
-      }));
+async function loadStoryPart(part, files) {
+  const box = storyScreen.querySelector(`.story-text[data-part="${part}"]`);
+  const texts = await Promise.all(files.map(readText));
+  const textsVi =
+    part === 'stories' ? await Promise.all(files.map((file) => readText(file.replace('story/', 'story/vi/')))) : [];
+  for (let i = 0; i < files.length; i++) {
+    if (texts[i] === null) {
+      console.warn(`Story file not found: ${files[i]}`);
+    } else if (part === 'reports') {
+      const { chapters } = storyParts.reports;
+      chapters.push(buildRecord(texts[i], chapters.length));
     } else {
-      for (let i = 0; i < texts.length; i++) {
-        storyLangs.en.push(buildStory(texts[i], i));
-        storyLangs.vi.push(buildStory(textsVi[i], i));
-      }
-      linkStories(storyLangs.en);
-      linkStories(storyLangs.vi);
-      storyParts.stories.chapters = storyLangs[storyLang];
-      for (const chapter of storyParts.stories.chapters) {
-        box.append(chapter.element);
-      }
+      storyLangs.en.push(buildStory(texts[i], storyLangs.en.length));
+      storyLangs.vi.push(buildStory(textsVi[i] ?? texts[i], storyLangs.vi.length));
     }
-    fillToc(part);
+  }
+  if (part === 'stories') {
+    linkStories(storyLangs.en);
+    linkStories(storyLangs.vi);
+    storyParts.stories.chapters = storyLangs[storyLang];
+  }
+  for (const chapter of storyParts[part].chapters) {
+    box.append(chapter.element);
+  }
+  if (part === 'reports') {
+    box.append(buildNext('Next part', 'Stories', () => {
+      openStoryPart('stories', true);
+    }));
+  } else {
+    showSong();
+  }
+  fillToc(part);
+  if (storyAsked === part) {
+    openStoryPart(part, false);
+  }
+}
+
+async function loadStory() {
+  for (const box of storyScreen.querySelectorAll('.lost-box')) {
+    box.remove();
+  }
+  const empty = Object.keys(storyParts).filter((part) => storyParts[part].chapters.length === 0);
+  try {
+    const response = await fetch('data/story.json');
+    const files = await response.json();
+    for (const part of empty) {
+      await loadStoryPart(part, files[part]);
+    }
+  } catch (error) {
+    for (const part of empty.filter((part) => storyParts[part].chapters.length === 0)) {
+      storyScreen.querySelector(`#panel-${part}`).append(showLost('These pages did not load.', loadStory));
+    }
+    throw error;
   }
   showLang();
 }
@@ -504,7 +563,15 @@ function scrollStoryTo(target, offset, smooth = true) {
   smoother.scrollTo(Math.min(smoother.offset(target, `top ${offset}px`), last), smooth);
 }
 
+function keepStory() {
+  if (storyClosing !== null) {
+    storyClosing.kill();
+    storyClosing = null;
+  }
+}
+
 function goToChapter(index) {
+  keepStory();
   turnPlate(index);
   scrollStoryTo(storyParts[storyPart].chapters[index].element, readTop());
 }
@@ -598,6 +665,13 @@ function setupStoryReading(revealAll = false) {
       });
     }
 
+    ScrollTrigger.create({
+      trigger: storyRead,
+      start: 'bottom bottom+=150',
+      end: 'bottom top',
+      toggleClass: { targets: storyBar, className: 'is-end' }
+    });
+
     gsap.timeline({
       scrollTrigger: {
         trigger: storyRead,
@@ -635,7 +709,6 @@ function setupStoryReading(revealAll = false) {
         unit.classList.add('is-seen');
       }
     } else {
-      gsap.set(units, { autoAlpha: 0, y: 14 });
       ScrollTrigger.batch(units, {
         start: 'top 88%',
         once: true,
@@ -643,14 +716,6 @@ function setupStoryReading(revealAll = false) {
           for (const unit of entered) {
             unit.classList.add('is-seen');
           }
-          gsap.to(entered, {
-            autoAlpha: 1,
-            y: 0,
-            duration: 0.6,
-            ease: 'power2.out',
-            stagger: Math.min(0.08, 0.4 / entered.length),
-            overwrite: true
-          });
         }
       });
     }
@@ -660,13 +725,20 @@ function setupStoryReading(revealAll = false) {
 }
 
 function openStoryPart(part, jump) {
+  storyAsked = null;
   if (part === 'profile') {
+    if (storyPart === 'profile') {
+      setStoryTab('profile');
+    }
     closeStory();
     return;
   }
   if (storyParts[part].chapters.length === 0) {
+    storyAsked = part;
+    setStoryTab(part);
     return;
   }
+  keepStory();
   if (part !== storyPart) {
     const wasOpen = storyPart !== 'profile';
     storyPart = part;
@@ -694,6 +766,7 @@ function openStoryPart(part, jump) {
 }
 
 function resetStory() {
+  keepStory();
   clearStoryReading();
   storyPart = 'profile';
   setStoryTab('profile');
@@ -714,7 +787,7 @@ function closeStory() {
     return;
   }
   showPlate(0);
-  gsap.to(smoother, {
+  storyClosing = gsap.to(smoother, {
     scrollTop: storyScreen.offsetTop,
     duration: smoother.scrollTop() > storyScreen.offsetTop + 1 ? 0.8 : 0,
     ease: 'power2.inOut',

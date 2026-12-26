@@ -26,6 +26,8 @@ const starBend = 0.515;
 const noRecords = 'No records yet.';
 const bars = [];
 
+bsSection.classList.toggle('is-tall', bsSection.clientWidth < bsSection.clientHeight);
+
 let sectorData = [];
 let bsLayer = 'shore';
 let currentSector = -1;
@@ -83,8 +85,7 @@ function buildBar(sector, index) {
 }
 
 async function loadSectors() {
-  const response = await fetch('data/blackshores.json');
-  sectorData = await response.json();
+  sectorData = await readData('data/blackshores.json', bsSection, 'The records did not load.', loadSectors);
   for (let i = 0; i < sectorData.length; i++) {
     const item = document.createElement('li');
     const bar = buildBar(sectorData[i], i);
@@ -372,6 +373,7 @@ function openSector(index, byKeys = false, fromHistory = false) {
   currentSector = index;
   currentEntry = -1;
   skyFromEnd = false;
+  setPoint('tape', -1);
   setLayer('sector');
   if (inside) {
     swapWords(bsWorld, fillWorld, aim);
@@ -587,8 +589,10 @@ window.addEventListener('popstate', (event) => {
 });
 
 const pointed = { bar: -1, tape: -1 };
+const pointTimer = { bar: null, tape: null };
 
 function setPoint(kind, index) {
+  clearTimeout(pointTimer[kind]);
   if (pointed[kind] === index) {
     return;
   }
@@ -613,7 +617,8 @@ function watchPoint(button, kind, index) {
   });
   button.addEventListener('pointerleave', (event) => {
     if (event.pointerType === 'mouse') {
-      off();
+      clearTimeout(pointTimer[kind]);
+      pointTimer[kind] = setTimeout(off, 140);
     }
   });
   button.addEventListener('focus', () => {
@@ -1003,7 +1008,11 @@ const skyWarm = skySpring(0, 8);
 const skyOpen = skySides.map(() => skySpring(0, 8.2));
 const skyHover = skySides.map(() => skySpring(0, 11));
 const skyAnyHover = skySpring(0, 11);
-const skyRay = { power: skySpring(0, 10), way: skySpring(0, 10, 0.0005) };
+const skyRay = Array.from({ length: 4 }, () => ({
+  goal: null,
+  power: skySpring(0, 10, 0.002),
+  front: skySpring(0, 13, 0.002)
+}));
 const skyTwist = skySpring(0, 2.7, 0.0004);
 const skyFlow = { at: 0, rate: 0 };
 const skyLand = { on: false, dark: false, words: false, t: 0, rate: 1, ring: 4, crest: 0 };
@@ -1158,7 +1167,6 @@ function planNames() {
   const { name: ring, type } = skyRingPlan();
   skyPlan.ring = ring * k;
   skyPlan.nameType = tall ? type * k : Math.max(type * k, 24);
-  skyPlan.reach = Math.sin(2 * Math.atan((skyPlan.ring - skyPlan.nameType * 0.55) / (2 * shore.lens)));
   for (const name of skyNames) {
     name.angle = shoreAngle(name.sector) * skyDeg;
     name.over = Math.cos(name.angle) > 0;
@@ -1759,13 +1767,22 @@ function skyTrail() {
   return long > Math.abs(blur) ? long : blur;
 }
 
-function aimRay(side, power) {
-  const way = skyRay.way;
-  way.to = way.at + wrapAngle(side - way.at);
-  if (skyRay.power.at < 0.04) {
-    skySnap(way, side);
+function aimRay(goal = null) {
+  for (const ray of skyRay) {
+    ray.power.to = 0;
   }
-  skyRay.power.to = power;
+  if (goal === null) {
+    return;
+  }
+  const weakest = skyRay.reduce((low, ray) => (ray.power.at < low.power.at ? ray : low));
+  const ray = skyRay.find((item) => item.goal === goal) ?? weakest;
+  if (ray.goal !== goal || ray.power.at < 0.02) {
+    ray.goal = goal;
+    skySnap(ray.power, 0);
+    skySnap(ray.front, 0);
+  }
+  ray.power.to = 1;
+  ray.front.to = 1;
 }
 
 function aimPointer() {
@@ -1778,13 +1795,7 @@ function aimPointer() {
     star.point.to = bsLayer === 'sector' && star.sector === currentSector && star.index === pointed.tape ? 1 : 0;
   }
   const event = bsLayer === 'sector' && currentSector === 3 ? starOf(pointed.tape) : undefined;
-  if (over !== -1) {
-    aimRay(skyNames[over].side, 0.8);
-  } else if (event !== undefined) {
-    aimRay(event.side, 0.8);
-  } else {
-    skyRay.power.to = 0;
-  }
+  aimRay(over === -1 ? event : skyNames[over]);
 }
 
 function snapSky() {

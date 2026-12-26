@@ -1,0 +1,154 @@
+/* Reading a comic on a wide window: the page stands on the lake,
+   then the picture glides from panel to panel, one key per panel */
+[data-group="comic"] .viewer-star {
+  z-index: 3;
+  transition: none;
+}
+
+:root .viewer-stage:focus-visible {
+  outline: 0;
+  border-image: none;
+  box-shadow: none;
+}
+
+.comic-shade {
+  position: absolute;
+  inset: 0;
+  background-color: #04070d;
+  opacity: 0;
+  pointer-events: none;
+}
+
+:has(> .comic-shade) > .viewer-image {
+  cursor: pointer;
+}
+
+.is-guided .viewer-stage {
+  cursor: pointer;
+}
+
+.is-guided :is(.viewer-lake, .viewer-shore, .viewer-head, .viewer-meta) {
+  opacity: 0;
+}
+
+.viewer-meta {
+  transition: opacity var(--duration-2);
+}
+
+.is-guided .viewer-meta {
+  visibility: hidden;
+}
+
+.is-guided :is(.viewer-prev, .viewer-next) {
+  opacity: 1;
+}
+
+.is-guided :is(.viewer-prev, .viewer-next) svg {
+  filter: drop-shadow(0 0 1.5px #03060e) drop-shadow(0 0 5px rgb(3 6 14 / 0.8));
+}
+
+.is-guided .viewer-close {
+  opacity: 1;
+}
+
+.is-guided .viewer-close::before {
+  opacity: 1;
+  transform: none;
+}
+
+/* The keys rise from the foot, like the zoom buttons do */
+.comic-keys {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  gap: 1.5px;
+  transform: translate(-50%, 100%);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    transform var(--duration-4) var(--out),
+    opacity var(--duration-2),
+    visibility 0s var(--duration-4);
+}
+
+.is-guided .comic-keys {
+  transform: translate(-50%, 0);
+  opacity: 1;
+  visibility: visible;
+  transition:
+    transform var(--duration-4) var(--out),
+    opacity var(--duration-1);
+}
+
+.comic-key {
+  position: relative;
+  width: 4.6rem;
+  height: 2.6rem;
+  padding: 0;
+  border: 0;
+  background: linear-gradient(#070c18, #13203a);
+  cursor: pointer;
+  transition: transform var(--duration-2) cubic-bezier(0.25, 0.6, 0.3, 1);
+}
+
+.comic-key::before,
+.comic-key::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+
+.comic-key::before {
+  top: 0;
+  background: linear-gradient(to top, rgb(110 150 255 / 0.62) 0.7rem, rgb(74 108 230 / 0.12) 90%);
+  opacity: 0;
+  transition: opacity var(--duration-2);
+}
+
+.comic-key::after {
+  height: 0.7rem;
+  background:
+    linear-gradient(90deg, #e4e6ff, #aeb9ff) 0 0 / 100% 2px no-repeat,
+    linear-gradient(90deg, transparent 22%, rgb(140 168 255 / 0.9) 22%) 0 6px / 100% 1.5px no-repeat,
+    #05080f;
+}
+
+.comic-key:is(:hover, .is-near)::before {
+  opacity: 0.5;
+}
+
+.comic-key[aria-current]::before {
+  opacity: 1;
+}
+
+.comic-key:is(:active, :focus-visible, [aria-current]) {
+  transform: translateY(0.22rem);
+}
+
+/* Keyboard focus lights the whole lip, as on the keys of Skills */
+.comic-key:focus-visible {
+  border-image: none;
+}
+
+.comic-key:focus-visible::after {
+  background:
+    linear-gradient(#fff, #dfe4ff) 0 0 / 100% 5px no-repeat,
+    #05080f;
+}
+
+.comic-key:focus-visible::before {
+  opacity: 1;
+}
+
+/* A page whose panels are not listed rises out of the water instead */
+.viewer-hint {
+  transition: opacity var(--duration-2);
+}
+
+.is-lifted .viewer-hint {
+  opacity: 0;
+}

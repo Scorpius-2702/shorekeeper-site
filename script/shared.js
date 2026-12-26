@@ -11,6 +11,57 @@ const phoneScreen = window.matchMedia('(max-width: 600px)');
 
 const screens = document.querySelectorAll('.screen');
 
+function hideMissing({ type, target }) {
+  if (target instanceof HTMLImageElement && target.alt === '') {
+    target.classList.toggle('no-picture', type === 'error');
+  }
+}
+
+document.addEventListener('error', hideMissing, true);
+document.addEventListener('load', hideMissing, true);
+for (const image of document.images) {
+  if (image.complete && image.naturalWidth === 0 && image.currentSrc !== '') {
+    hideMissing({ type: 'error', target: image });
+  }
+}
+
+function showLost(text, again, link = '') {
+  const box = document.createElement('div');
+  box.className = 'lost-box';
+  const line = document.createElement('p');
+  line.textContent = text;
+  const ways = document.createElement('p');
+  ways.className = 'lost-ways';
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = 'Try again';
+  button.addEventListener('click', () => {
+    box.remove();
+    again();
+  });
+  ways.append(button);
+  if (link !== '') {
+    const way = document.createElement('a');
+    way.href = link;
+    way.target = '_blank';
+    way.rel = 'noopener';
+    way.textContent = 'Watch on YouTube';
+    ways.append(way);
+  }
+  box.append(buildStarMark('lost-star'), line, ways);
+  return box;
+}
+
+async function readData(file, place, text, again) {
+  try {
+    const response = await fetch(file);
+    return await response.json();
+  } catch (error) {
+    place.append(showLost(text, again));
+    throw error;
+  }
+}
+
 function whenIdle(callback) {
   if ('requestIdleCallback' in window) {
     window.requestIdleCallback(callback);

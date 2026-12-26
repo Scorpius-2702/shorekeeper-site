@@ -60,7 +60,7 @@ const quoteLines = [...endQuote.childNodes]
   .map((node) => node.textContent.replace(/\s+/g, ' ').trim())
   .filter((line) => line !== '')
   .flatMap((line) => line.split(/(?<=[a-z][.:]) /));
-const quoteGlyphs = '01<>[]{}=+*:;#';
+const quoteGlyphs = '01';
 const quoteTimes = [
   [0.1, 0.45],
   [0.42, 0.5],
@@ -71,6 +71,7 @@ const landTime = 1.82;
 const brightSky = { value: 1, size: () => true, draw: () => {} };
 let quoteSpans = [];
 let quoteFrame = -1;
+let quoteBeat = 0;
 let quoteTimeline = null;
 let endTimeline = null;
 let endPhase = 'rest';
@@ -91,7 +92,7 @@ function writeLine(index, part) {
   if (head > 0) {
     const noise = document.createElement('i');
     for (let i = done; i < done + head; i++) {
-      noise.textContent += line[i] === ' ' ? ' ' : quoteGlyphs[Math.floor(Math.random() * quoteGlyphs.length)];
+      noise.textContent += line[i] === ' ' ? ' ' : quoteGlyphs[((i * 5 + quoteBeat * 3) % 7) % 2];
     }
     span.append(noise);
   }
@@ -103,6 +104,7 @@ function drawQuote(time) {
     return;
   }
   quoteFrame = frame;
+  quoteBeat = Math.floor(time * 13);
   for (let i = 0; i < quoteLines.length; i++) {
     const [start, length] = quoteTimes[Math.min(i, 3)];
     writeLine(i, gsap.utils.clamp(0, 1, (time - start) / length));

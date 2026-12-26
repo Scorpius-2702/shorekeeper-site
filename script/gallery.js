@@ -13,6 +13,7 @@ const openLabel = openButton.querySelector('.gallery-open-label');
 const postLink = slideInfo.querySelector('.gallery-post');
 const tabsBox = gallery.querySelector('.gallery-tabs');
 const openLabels = { trailer: 'Watch', art: 'View', comic: 'Read', ani: 'Watch' };
+const dayWords = new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'long', year: 'numeric' });
 const lakeCanvas = gallery.querySelector('.gallery-lake');
 const stripBar = gallery.querySelector('.strip-bar');
 const stripPen = stripBar.getContext('2d');
@@ -217,11 +218,17 @@ function rowPages(row) {
   return pages.split(',').map((page) => page.trim()).filter((page) => page !== '');
 }
 
+function rowDate(row) {
+  const [year, month, day] = row.dataset.date.split('-').map(Number);
+  const date = new Date(year, month - 1, day);
+  return Number.isNaN(date.getTime()) ? row.dataset.date : dayWords.format(date);
+}
+
 function rowSource(row) {
   if (row.dataset.group === 'comic') {
     return row.dataset.author ? row.dataset.author + ' · X' : '';
   }
-  return row.dataset.date ? row.dataset.date + ' · Kuro Games' : 'Kuro Games';
+  return row.dataset.date ? rowDate(row) + ' · Kuro Games' : 'Kuro Games';
 }
 
 function rowReady(row) {

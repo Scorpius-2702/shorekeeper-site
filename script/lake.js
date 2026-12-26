@@ -74,6 +74,7 @@ function buildLake(canvas) {
     uniform float time;
     uniform float calm;
     uniform float flash;
+    uniform float haze;
     uniform vec4 rings[8];
     uniform vec3 star;
     out vec4 color;
@@ -90,7 +91,7 @@ function buildLake(canvas) {
           vec2 shift = vec2(float(i % 3) - 1.0, float(i / 3) - 1.0) * 1.15 / blur;
           halo += textureLod(mirror, vec2(back.x, 1.0 - back.y) + shift, 5.0).rgb / 9.0;
         }
-        sky += halo * 0.42 * (1.0 - high * 0.55);
+        sky += halo * haze * (1.0 - high * 0.55);
         sky += vec3(0.36, 0.62, 0.95) * exp(p.y * 0.045) * (0.075 + flash * 0.34);
         color = vec4(sky + grain, 1.0);
         return;
@@ -127,7 +128,7 @@ function buildLake(canvas) {
       col += vec3(0.50, 0.78, 1.0) * (exp(-p.y * 0.34) * (0.42 * wideShore + flash * 0.9) + exp(-p.y * 0.035) * (0.05 + flash * 0.2));
       col += vec3(0.42, 0.70, 1.0) * max(crest, 0.0) * 0.34;
       vec2 s = p + push * 1.8 - star.xy;
-      col += vec3(1.0, 0.80, 0.46) * exp(-abs(s.x) * 0.20) * exp(-max(s.y, 0.0) * 0.032) * step(0.0, s.y) * star.z * 0.6;
+      col += vec3(1.0, 0.80, 0.46) * exp(-abs(s.x) * 0.20) * exp(-max(s.y, 0.0) * 0.032) * smoothstep(0.0, 14.0, s.y) * star.z * 0.6;
       color = vec4(col + grain, 1.0);
     }`
   );
@@ -146,6 +147,7 @@ function buildLake(canvas) {
     rings: [],
     star: { x: 0, y: 0, light: 1 },
     calm: 1,
+    haze: 0.42,
     flash: 0
   };
   canvas.addEventListener('webglcontextlost', () => {
@@ -169,11 +171,11 @@ function buildLake(canvas) {
   });
 }
 
-function lakeTexture(lake, source) {
+function lakeTexture(lake, source, soft = false) {
   const gl = lake.gl;
   const texture = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, texture);
-  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, soft);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -260,6 +262,7 @@ function drawLake(lake, echoes, time, step) {
   gl.uniform1f(waterPaint.at('time'), time);
   gl.uniform1f(waterPaint.at('calm'), lake.calm);
   gl.uniform1f(waterPaint.at('flash'), lake.flash);
+  gl.uniform1f(waterPaint.at('haze'), lake.haze);
   const rings = new Float32Array(32);
   lake.rings.forEach((ring, i) => rings.set([ring.x, ring.y, ring.age, ring.force], i * 4));
   gl.uniform4fv(waterPaint.at('rings'), rings);

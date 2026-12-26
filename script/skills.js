@@ -1,8 +1,15 @@
 const skillsScreen = document.querySelector('#skills');
 const cardList = document.querySelector('.skill-cards');
 const skillStar = document.querySelector('.skill-star');
-const readTip = document.querySelector('.read-tip');
 const cards = [];
+
+for (const seam of [1, 2, 4, 5]) {
+  const key = document.createElement('li');
+  key.className = 'key-black';
+  key.style.setProperty('--i', seam);
+  key.setAttribute('aria-hidden', 'true');
+  cardList.append(key);
+}
 
 let skillData = [];
 let skillIndex = -1;
@@ -273,38 +280,13 @@ function clearReading() {
     trigger.kill();
   }
   readingTriggers = [];
+  clearMechanics();
   pageHeader.classList.remove('has-ground');
 }
 
 function setupReading() {
   clearReading();
-  const rail = document.querySelector('.read-rail');
-
-  if (reduceMotion === false) {
-    const blocks = gsap.utils.toArray('.detail-what > h4, .skill-what > *, .detail-related');
-    readingTriggers = ScrollTrigger.batch(blocks, {
-      start: 'top 88%',
-      once: true,
-      onEnter: (entered) => {
-        gsap.to(entered, { autoAlpha: 1, y: 0, duration: 0.6, ease: 'power2.out', stagger: 0.08, overwrite: true });
-      }
-    });
-    gsap.set(blocks, { autoAlpha: 0, y: 24, overwrite: true });
-  }
-
-  const reading = gsap.timeline({
-    scrollTrigger: {
-      trigger: rail,
-      start: 'top 62%',
-      end: 'bottom 62%',
-      scrub: reduceMotion ? true : 0.4,
-      invalidateOnRefresh: true
-    }
-  });
-  reading
-    .fromTo('.read-line', { scaleY: 0 }, { scaleY: 1, ease: 'none' }, 0)
-    .fromTo(readTip, { y: 0 }, { y: () => rail.offsetHeight, ease: 'none' }, 0);
-  readingTriggers.push(reading.scrollTrigger);
+  setupMechanics();
 
   const ground = ScrollTrigger.create({
     trigger: cards[0].querySelector('.card-button'),
@@ -317,15 +299,6 @@ function setupReading() {
 }
 
 const skillDetails = document.querySelector('.skill-details');
-
-function fitDetails() {
-  skillDetails.style.minHeight = '';
-  const tall = skillDetails.offsetHeight;
-  const keysTop = window.innerHeight - tall - cards[0].querySelector('.card-button').offsetHeight;
-  if (narrowScreen.matches === false && tall < window.innerHeight && keysTop < pageHeader.offsetHeight) {
-    skillDetails.style.minHeight = '100vh';
-  }
-}
 
 function refreshReading() {
   if (screenTimeline !== null) {
@@ -437,19 +410,12 @@ function showSkill(skill) {
 function showDetails(skill) {
   hideTip();
   buildWhat(skill.what);
-
-  const related = document.querySelector('.skill-related');
-  related.textContent = '';
-  for (const text of skill.related) {
-    const item = document.createElement('li');
-    buildRichText(item, text);
-    related.append(item);
-  }
+  groupMechanics(skill);
+  buildRelated(skill);
 
   document.querySelector('.detail-what').hidden = skill.what.length === 0;
   document.querySelector('.detail-jump').hidden = skill.what.length === 0;
   document.querySelector('.detail-related').hidden = skill.related.length === 0;
-  fitDetails();
   setupReading();
 }
 
@@ -491,6 +457,7 @@ function openSkill(index) {
   showDetails(skillData[index]);
   setupDepth();
   placeStar(index);
+  whenStill(callStageLake);
   if (ghost === null) {
     revealHero();
     return;
@@ -622,7 +589,6 @@ window.addEventListener('resize', () => {
   if (skillIndex === -1) {
     return;
   }
-  fitDetails();
   placeStar(skillIndex);
   if (narrowScreen.matches === (depthTween !== null)) {
     setupDepth();
@@ -728,6 +694,12 @@ function dropVideo() {
 
 skillVideo.addEventListener('error', dropVideo);
 
+skillVideo.addEventListener('loadedmetadata', () => {
+  if (videoPaused) {
+    skillVideo.currentTime = skillVideo.duration / 4;
+  }
+});
+
 function updateToggle() {
   videoToggle.classList.toggle('is-paused', videoPaused);
   const text = videoToggle.querySelector('.video-toggle-text');
@@ -741,6 +713,9 @@ function updateToggle() {
 videoToggle.addEventListener('click', () => {
   if (videoPaused) {
     videoPaused = false;
+    if (skillVideo.played.length === 0) {
+      skillVideo.currentTime = 0;
+    }
     playVideo();
   } else {
     videoPaused = true;
@@ -752,21 +727,14 @@ videoToggle.addEventListener('click', () => {
 updateToggle();
 
 async function loadSkills() {
-  const response = await fetch('data/skills.json');
-  skillData = await response.json();
+  skillData = await readData('data/skills.json', skillsScreen, 'The skills did not load.', loadSkills);
   for (let i = 0; i < skillData.length; i++) {
     const card = buildCard(skillData[i], i);
     cardList.append(card);
     cards.push(card);
+    card.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, easing: 'ease-out' });
   }
   buildKeysArt();
-  for (const seam of [1, 2, 4, 5]) {
-    const key = document.createElement('li');
-    key.className = 'key-black';
-    key.style.setProperty('--i', seam);
-    key.setAttribute('aria-hidden', 'true');
-    cardList.append(key);
-  }
   console.log(`Loaded ${skillData.length} skills from skills.json`);
 
   const termResponse = await fetch('data/terms.json');
@@ -775,9 +743,10 @@ async function loadSkills() {
 }
 
 function lightSkillStars(shown) {
-  for (const star of [skillStar, readTip]) {
+  for (const star of [skillStar, stageRover]) {
     star.style.visibility = shown ? '' : 'hidden';
   }
+  paintStage(0);
 }
 
 arrivals.skills = {
@@ -786,7 +755,7 @@ arrivals.skills = {
     if (skillIndex === -1) {
       return null;
     }
-    return skillStar.getBoundingClientRect().top > pageHeader.offsetHeight ? skillStar : readTip;
+    return skillStar.getBoundingClientRect().top > pageHeader.offsetHeight ? skillStar : stageRover.querySelector('path');
   },
   prepare: () => {
     lightSkillStars(false);
@@ -836,10 +805,12 @@ arrivals.skills = {
   rest: () => {
     lightSkillStars(true);
     playVideo();
+    playAct();
   },
   leave: () => {
     pageHeader.classList.remove('has-ground');
     hideTip();
+    pauseAct();
     skillVideo.pause();
     if (depthTween !== null) {
       depthTween.progress(gsap.utils.clamp(0, 1, -skillsScreen.getBoundingClientRect().top / window.innerHeight));

@@ -91,13 +91,13 @@ function readZoom() {
 function showZoom() {
   const ready = zoom.image !== null;
   const zoomed = isZoomed();
-  zoomBox.hidden = ready === false;
+  zoomBox.hidden = ready === false || comicReader !== null;
   zoomHint.hidden = ready === false;
   viewer.classList.toggle('is-zoomed', zoomed);
-  if (ready === false) {
+  if (ready === false || comicReader !== null) {
     return;
   }
-  zoomLevel.textContent = Math.round(zoom.scale * 100) + '%';
+  zoomLevel.textContent = Math.round((zoom.scale / zoom.fit) * 100) + '%';
   zoomLevel.disabled = zoomed === false;
   zoomOut.disabled = zoomed === false;
   zoomIn.disabled = zoom.scale >= maxZoom() * 0.99;
@@ -174,6 +174,18 @@ function standStill(item, ratio) {
   item.style.transform = 'translate(' + zoom.frame.left + 'px, ' + zoom.frame.top + 'px)';
 }
 
+function checkTrailer(frame, id, poster) {
+  fetch('https://www.youtube-nocookie.com/generate_204', { mode: 'no-cors', cache: 'no-store' }).catch(() => {
+    if (frame.isConnected === false) {
+      return;
+    }
+    const link = 'https://www.youtube.com/watch?v=' + encodeURIComponent(id);
+    const lost = showLost('YouTube did not answer.', fillViewer, link);
+    lost.style.setProperty('--poster', poster);
+    standStill(lost, 16 / 9);
+  });
+}
+
 function showImage(file, alt, small) {
   const image = document.createElement('img');
   image.alt = alt;
@@ -194,10 +206,13 @@ function showImage(file, alt, small) {
     image.style.height = zoom.height + 'px';
     fitImage(false);
     measureViewerLake();
+    fitComic();
   });
   image.addEventListener('error', () => {
     if (small !== '' && image.src !== small) {
       image.src = small;
+    } else if (image.isConnected) {
+      standStill(showLost('This picture did not load.', fillViewer), strip.chosen.ratio);
     }
   });
   image.src = file;
@@ -257,11 +272,13 @@ function callViewerLake() {
     viewerLake.calm = 0.6;
     if (viewer.open) {
       measureViewerLake();
+      fitComic();
     }
   });
 }
 
 function fillViewer() {
+  stopComic();
   const row = groupRows[currentSlide];
   const group = row.dataset.group;
   const title = rowTitle(row);
@@ -285,7 +302,10 @@ function fillViewer() {
     frame.title = title;
     frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
     frame.referrerPolicy = 'strict-origin-when-cross-origin';
+    const poster = strip.chosen.image.currentSrc === '' ? 'none' : 'url("' + strip.chosen.image.currentSrc + '")';
+    frame.style.backgroundImage = poster;
     standStill(frame, 16 / 9);
+    checkTrailer(frame, row.dataset.youtube, poster);
     viewerPageCount.hidden = true;
   }
   const many = ready.length > 1 || (group === 'comic' && rowPages(row).length > 1);
@@ -340,6 +360,12 @@ function stepViewer(step) {
   }
 }
 
+function turnViewer(step) {
+  if (comicReader === null || comicReader.side(step) === false) {
+    stepViewer(step);
+  }
+}
+
 function tapImage(point) {
   if (isZoomed()) {
     zoom.scale = zoom.fit;
@@ -359,7 +385,7 @@ viewerStage.addEventListener('pointerdown', (event) => {
   pointers.set(event.pointerId, point);
   if (pointers.size === 1) {
     gesture = { type: 'tap', startX: point.x, startY: point.y, lastX: point.x, lastY: point.y, time: event.timeStamp, onImage: onImage(event.target) };
-  } else if (pointers.size === 2) {
+  } else if (pointers.size === 2 && comicReader === null) {
     const [a, b] = Array.from(pointers.values());
     const midX = (a.x + b.x) / 2;
     const midY = (a.y + b.y) / 2;
@@ -390,8 +416,11 @@ viewerStage.addEventListener('pointermove', (event) => {
     return;
   }
   if (gesture.type === 'tap' && Math.hypot(point.x - gesture.startX, point.y - gesture.startY) > 6) {
-    gesture.type = isZoomed() ? 'pan' : 'swipe';
-    viewer.classList.toggle('is-dragging', gesture.type === 'pan');
+    gesture.type = isZoomed() && comicReader === null ? 'pan' : 'swipe';
+    viewer.classList.toggle('is-dragging', gesture.type === 'pan' || comicReader?.steps === false);
+  }
+  if (gesture.type === 'swipe' && comicReader !== null) {
+    comicReader.drag(point.y - gesture.lastY, event.timeStamp);
   }
   if (gesture.type === 'pan') {
     zoom.x += point.x - gesture.lastX;
@@ -431,7 +460,9 @@ function endPointer(event) {
     return;
   }
   if (done.type === 'tap' && event.timeStamp - done.time < 500) {
-    if (done.onImage || isZoomed()) {
+    if (comicReader !== null) {
+      comicReader.tap(point);
+    } else if (done.onImage || isZoomed()) {
       tapImage(point);
     } else {
       viewer.close();
@@ -440,7 +471,9 @@ function endPointer(event) {
     const dx = point.x - done.startX;
     const dy = point.y - done.startY;
     if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) {
-      stepViewer(dx < 0 ? 1 : -1);
+      turnViewer(dx < 0 ? 1 : -1);
+    } else {
+      comicReader?.drop(dy);
     }
   }
 }
@@ -449,7 +482,7 @@ viewerStage.addEventListener('pointerup', endPointer);
 viewerStage.addEventListener('pointercancel', endPointer);
 
 viewerStage.addEventListener('wheel', (event) => {
-  if (zoom.image === null) {
+  if (zoom.image === null || comicReader !== null) {
     return;
   }
   event.preventDefault();
@@ -498,9 +531,10 @@ window.addEventListener('resize', () => {
   if (zoom.image === null) {
     standStill(viewerStage.firstElementChild, zoom.ratio);
   } else {
-    fitImage(true);
+    fitImage(comicReader === null);
   }
   measureViewerLake();
+  fitComic();
 });
 
 viewerCanvas.addEventListener('webglcontextlost', () => {
@@ -509,10 +543,10 @@ viewerCanvas.addEventListener('webglcontextlost', () => {
 });
 
 viewerPrev.addEventListener('click', () => {
-  stepViewer(-1);
+  turnViewer(-1);
 });
 viewerNext.addEventListener('click', () => {
-  stepViewer(1);
+  turnViewer(1);
 });
 viewerClose.addEventListener('click', () => {
   viewer.close();
@@ -526,16 +560,21 @@ viewer.addEventListener('click', (event) => {
 
 viewer.addEventListener('keydown', (event) => {
   const box = stageSize();
-  if (event.key === 'Escape') {
+  if (comicReader !== null && keyComic(event)) {
+    event.preventDefault();
+    event.stopPropagation();
+  } else if (event.key === 'Escape') {
     event.stopPropagation();
     if (isZoomed()) {
       event.preventDefault();
       zoomCenter(zoom.fit);
     }
   } else if (event.key === 'ArrowLeft') {
-    stepViewer(-1);
+    turnViewer(-1);
   } else if (event.key === 'ArrowRight') {
-    stepViewer(1);
+    turnViewer(1);
+  } else if (comicReader !== null) {
+    return;
   } else if ((event.key === 'ArrowDown' || event.key === 'ArrowUp' || (event.key === ' ' && event.target.closest('button, a') === null)) && isZoomed()) {
     event.preventDefault();
     const step = (event.key === 'ArrowUp' || event.shiftKey ? 1 : -1) * box.height * (event.key === ' ' ? 0.8 : 0.25);
@@ -551,6 +590,7 @@ viewer.addEventListener('keydown', (event) => {
 });
 
 viewer.addEventListener('close', () => {
+  stopComic();
   viewerStage.replaceChildren();
   zoom.image = null;
   pointers.clear();

@@ -46,9 +46,27 @@ float starRim(vec2 at) {
   return (part.x + part.y - 1.0) / length(slope);
 }`;
 
+const skyShine = `
+uniform vec4 ray[4];
+uniform vec2 glow[4];
+vec2 shineAt(vec2 h) {
+  float far = length(h);
+  vec2 way = h / max(far, 0.0001);
+  vec2 sum = vec2(0.0);
+  for (int i = 0; i < 4; i++) {
+    float off = (way.x * ray[i].y - way.y * ray[i].x) / (ray[i].z * (0.3 + 0.7 * glow[i].y));
+    float front = ray[i].w * glow[i].y;
+    float fan = exp(-off * off) * step(0.0, dot(way, ray[i].xy));
+    float light = fan * (1.0 - smoothstep(front * 0.70, front, far)) * glow[i].x;
+    sum += light * vec2(1.0, far / ray[i].w);
+  }
+  return vec2(sum.x, sum.y / max(sum.x, 0.0001));
+}`;
+
 const skyPaint = `#version 300 es
 precision highp float;
 ${skyView}
+${skyShine}
 uniform vec4 focus;
 uniform vec3 show;
 uniform vec4 rest[2];
@@ -59,7 +77,7 @@ uniform vec3 sun;
 uniform vec3 sunWay;
 uniform vec4 page;
 uniform vec4 pit;
-uniform vec4 ray;
+uniform float shine;
 uniform vec3 lane;
 uniform vec4 menu;
 uniform float flow;
@@ -94,12 +112,19 @@ vec3 calmNames(vec3 c, float polar, float fine, float finer) {
   return mix(c, blue, 0.9 * min(calm * 4.5, 1.0) * smoothstep(0.015, 0.16, glare)) / (1.0 + 13.0 * calm * glare);
 }
 
-vec3 goldRay(vec2 h) {
-  float off = h.x * ray.y - h.y * ray.x;
-  float ahead = h.x * ray.x + h.y * ray.y;
-  float wide = 0.0035 + 0.021 * max(ahead, 0.0);
-  float beam = exp(-off * off / (wide * wide)) * smoothstep(0.03, 0.12, ahead);
-  return vec3(1.0, 0.70, 0.30) * beam * (1.0 - smoothstep(ray.w * 0.45, ray.w, ahead)) * ray.z;
+vec3 goldRay(vec3 c, vec2 h, float polar) {
+  vec2 fan = shineAt(h);
+  float far = length(h);
+  vec2 way = h / max(far, 0.0001);
+  float streak = texture(clouds, 0.5 + 0.5 * sin(way * 7.0 + far * 1.1 + 0.6)).b;
+  streak += texture(clouds, 0.5 + 0.5 * sin(way.yx * 19.0 - far * 1.7)).b;
+  float light = fan.x * mix(1.0, 0.5 + 0.8 * streak, smoothstep(0.02, 0.3, fan.y));
+  float word = (polar - lane.x) / lane.y * 2.0;
+  light *= 1.0 - 0.8 * exp(-word * word) * lane.z;
+  vec3 gold = mix(vec3(0.17, 0.165, 0.155), vec3(0.30, 0.22, 0.118), smoothstep(0.08, 0.62, fan.x));
+  vec3 tint = mix(gold, vec3(0.105, 0.143, 0.188), smoothstep(0.04, 0.34, fan.y));
+  tint = mix(tint, vec3(0.045, 0.135, 0.25), smoothstep(0.34, 1.0, fan.y));
+  return c * (1.0 + 1.5 * light) + tint * light / (0.34 + 1.6 * fan.y);
 }
 
 vec3 pillar(vec2 h, float up) {
@@ -168,8 +193,8 @@ vec3 skyAt(vec2 h, float up, float grain) {
   c *= lit;
   float crest = (polar - ring.x + 0.16) / 0.16;
   c += (vec3(0.05, 0.16, 0.34) + c * 3.0) * exp(-crest * crest) * ring.y * melt;
-  if (ray.z > 0.001) {
-    c += goldRay(h);
+  if (shine > 0.001) {
+    c = goldRay(c, h, polar);
   }
   if (show.x > 0.002) {
     c += pillar(h, up) * lit;
@@ -310,7 +335,9 @@ uniform float gap;
 uniform float low;
 uniform vec2 keep;
 uniform vec4 calm;
+uniform float shine;
 ${skyRim}
+${skyShine}
 out vec4 at;
 out vec4 tint;
 
@@ -329,7 +356,9 @@ void main() {
 
   float light = mix(0.40, 1.0, star.z) * (1.0 - behind);
   light *= mix(dot(focus, vec4(0.25)), dot(focus, near * near), smoothstep(0.12, 0.8, star.y));
-  light *= mix(power.x, power.y, drawn);
+  float spun = star.x + trail * t;
+  float caught = shine > 0.001 ? shineAt(vec2(sin(spun), cos(spun)) * sin(star.y)).x : 0.0;
+  light *= mix(power.x, power.y, drawn) * (1.0 + 1.7 * caught);
   float band = (star.y - 0.698) / 0.052;
   light *= 1.0 - gap * 0.85 * exp(-band * band);
   vec2 off = abs(here - (calm.xy + calm.zw) * 0.5) - (calm.zw - calm.xy) * 0.5;
@@ -348,7 +377,8 @@ void main() {
   vec2 dir = normalize(next - here + vec2(0.00001, 0.0));
   vec2 spot = here + dir * end * wide + vec2(-dir.y, dir.x) * across * wide;
   at = vec4(span * t + end * wide, across * wide, span, radius);
-  tint = vec4(mix(vec3(0.60, 0.82, 1.0), vec3(0.94, 0.97, 1.0), fract(star.w * 3.17)), light);
+  vec3 hue = mix(vec3(0.60, 0.82, 1.0), vec3(0.94, 0.97, 1.0), fract(star.w * 3.17));
+  tint = vec4(mix(hue, vec3(1.0, 0.87, 0.62), min(caught, 1.0) * 0.8), light);
   gl_Position = whole < 0.012 ? vec4(2.0, 2.0, 0.0, 1.0) : vec4(spot / size * 2.0 - 1.0, 0.0, 1.0);
 }`;
 
@@ -438,6 +468,7 @@ uniform sampler2D clouds;
 uniform vec4 show;
 uniform vec4 touch;
 uniform vec3 warm;
+uniform vec2 lane;
 out vec4 color;
 void main() {
   vec2 ink = texture(words, uv).rg;
@@ -446,11 +477,14 @@ void main() {
   float light = dot(texture(clouds, 0.5 + over * 0.4902).rgb, vec3(0.25, 0.5, 0.25));
   vec3 tint = mix(vec3(0.60, 0.85, 1.0), vec3(0.92, 0.975, 1.0), clamp(light * 1.5 + touched * 0.6, 0.0, 1.0));
   tint = mix(tint, vec3(1.0, 0.90, 0.70), exp(-length(gl_FragCoord.xy - warm.xy) / warm.z) * 0.55);
-  float sweep = (name.y - touched * 1.5 + 0.25) / 0.16;
+  float facing = 1.0 - smoothstep(-0.42, 0.26, (length(over) - lane.x) / lane.y);
+  float caught = facing * smoothstep(0.25, 0.9, touched);
+  tint = mix(tint, vec3(1.0, 0.86, 0.60), caught * 0.9);
+  float sweep = (abs(name.y - 0.5) * 2.0 - touched * 1.6 + 0.35) / 0.22;
   float glint = exp(-sweep * sweep) * smoothstep(0.02, 0.2, touched) * (1.0 - smoothstep(0.85, 1.0, touched));
   float body = pow(ink.r, 0.86) * 0.97 * (1.0 + 0.35 * touched);
   vec3 c = tint * min(body + ink.r * glint * 0.6, 1.0);
-  c += vec3(0.16, 0.46, 0.92) * ink.g * (0.24 * (1.0 + 0.5 * touched) + 0.5 * glint);
+  c += mix(vec3(0.16, 0.46, 0.92), vec3(0.56, 0.42, 0.22), caught) * ink.g * (0.24 * (1.0 + 0.5 * touched) + 0.5 * glint);
   float calm = min(ink.g * 1.3, 1.0) * 0.46 * mix(0.35, 1.0, smoothstep(0.10, 0.50, light));
   color = vec4(c, min(calm + ink.r * 0.5335, 1.0)) * show[i] * smoothstep(0.2, 0.9, name.z);
 }`;
@@ -977,6 +1011,33 @@ function pageSpot() {
   return [(left + right) / 2, canvas.height - (top + low) / 2, (right - left) / 2, (low - top) / 2];
 }
 
+function rayShape({ goal }) {
+  if (goal === null) {
+    return [0, 1, 1, 1];
+  }
+  const { ring, nameType, shore } = skyPlan;
+  const [half, polar] =
+    goal.half === undefined
+      ? [0.1, goal.polar * 1.2]
+      : [(goal.half / ring) * 1.05, 2 * Math.atan((ring + nameType * 0.9) / (2 * shore.lens))];
+  return [Math.sin(goal.side), Math.cos(goal.side), half, Math.sin(polar)];
+}
+
+function sendRay(kit) {
+  const { gl } = skyInk;
+  const { x, y } = skyAim(0, 0);
+  const home = 1 - skyStep(8, 70, Math.hypot(x - roverAt.x, y - roverAt.y));
+  const lit = home > 0 && skyRay.some((ray) => ray.power.at > 0.001);
+  kit.set('shine', lit ? 1 : 0);
+  if (lit) {
+    gl.uniform4fv(kit.place('ray'), skyRay.flatMap(rayShape));
+    gl.uniform2fv(
+      kit.place('glow'),
+      skyRay.flatMap(({ power, front }) => [power.at * home, front.at])
+    );
+  }
+}
+
 function useKit(kit) {
   const { gl, ratio, canvas } = skyInk;
   const lit = skyLand.on || skyLand.dark;
@@ -1021,9 +1082,6 @@ function drawDome(focus) {
   const read = skyRead.at;
   const away = skyAway.at;
   const kit = useKit(kits.sky);
-  const pole = skyAim(0, 0);
-  const home = 1 - skyStep(8, 70, Math.hypot(pole.x - roverAt.x, pole.y - roverAt.y));
-  const reach = skyMix(skyMix(skyPlan.reach, 0.96, away), 0.66, skyTime.at);
   const horizon = skyMix(0.12, 1, skyStep(1.55, 0.6, skyCam.pitch.at));
   kit.set('focus', ...focus);
   kit.set('show', skyOpen[1].at, skyOpen[2].at * (1 - read), horizon);
@@ -1037,7 +1095,7 @@ function drawDome(focus) {
   const { side, polar } = skyFind(roverAt.x - skyEye.x, skyEye.y - roverAt.y, { ...skyEye, pitch: skyCam.pitch.at });
   kit.set('sunWay', Math.sin(polar) * Math.sin(side), Math.cos(polar), Math.sin(polar) * Math.cos(side));
   kit.set('sun', roverAt.x * ratio, canvas.height - roverAt.y * ratio, skyPlan.H * 0.34 * ratio);
-  kit.set('ray', Math.sin(skyRay.way.at), Math.cos(skyRay.way.at), skyRay.power.at * home, reach);
+  sendRay(kit);
   kit.set('lane', 2 * Math.atan(ring / (2 * shore.lens)), (nameType * 1.05) / shore.lens, 1 - skyStep(0, 0.4, away));
   kit.set('menu', menu[0] * ratio, canvas.height - menu[1] * ratio, menu[2] * ratio, menu[3] * ratio);
   kit.set('flow', skyFlow.at);
@@ -1086,10 +1144,12 @@ function drawStars(focus, long) {
   kit.set('trail', long);
   kit.set('points', points);
   kit.set('keep', keep, stars.count);
+  sendRay(kit);
   gl.bindVertexArray(stars.set);
   gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, points * 2, Math.round(stars.count * Math.min(keep, 1)));
   kit.set('keep', 9, 1e6);
   kit.set('faint', -1);
+  kit.set('shine', 0);
   if (skyOpen[0].at > 0.01) {
     kit.set('power', 1.35 * skyOpen[0].at * skyMix(1, 0.5, read), 0.6 * skyOpen[0].at, 0);
     gl.bindVertexArray(dust.set);
@@ -1156,6 +1216,7 @@ function drawNames(long) {
   const word = useKit(kits.words);
   word.set('show', ...light.map((value) => Math.min(value, shown) * formed));
   word.set('touch', ...touch);
+  word.set('lane', skyPlan.ring / (2 * skyPlan.shore.lens), skyPlan.nameType / (2 * skyPlan.shore.lens));
   word.set('warm', roverAt.x * ratio, canvas.height - roverAt.y * ratio, 150 * skyPlan.u * ratio);
   useTexture(gl, word, 'words', atlas, 2);
   useTexture(gl, word, 'clouds', clouds, 0);
@@ -1186,8 +1247,9 @@ function drawMarks() {
     put(star.x, star.y, star.size, show, star.lit * light, star.lit * near, 0);
   }
   const burst = skyLand.on ? 0.9 * Math.exp(-skyLand.t * 3.2) : 0;
-  const flare = skyLand.dark ? 0 : skyMix(0.55, 0.3, skyAway.at) + burst;
-  put(roverAt.x, roverAt.y, roverAt.size, flare * (1 - read), 1, 1, 1);
+  const beam = Math.max(...skyRay.map((ray) => ray.power.at));
+  const flare = skyLand.dark ? 0 : skyMix(0.55, 0.3, skyAway.at) + 0.3 * beam + burst;
+  put(roverAt.x, roverAt.y, roverAt.size * (1 + 0.07 * beam), flare * (1 - read), 1, 1, 1);
   const kit = kits.marks;
   gl.useProgram(kit.program);
   kit.set('size', canvas.width, canvas.height);

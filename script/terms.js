@@ -112,6 +112,16 @@ function hideTipSoon() {
   hideTimer = setTimeout(hideTip, 150);
 }
 
+let tipRoom = window.innerWidth;
+
+window.addEventListener('resize', () => {
+  if (window.innerWidth !== tipRoom) {
+    tipRoom = window.innerWidth;
+    hideTip();
+    tip.style.left = '0px';
+  }
+});
+
 function placeTip(term) {
   const box = term.getBoundingClientRect();
   const gap = 10;

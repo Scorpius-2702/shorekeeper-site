@@ -97,11 +97,6 @@
   opacity: 1;
 }
 
-.home-play:focus-visible {
-  outline: 2px solid var(--veil);
-  outline-offset: 4px;
-}
-
 .home-play svg {
   width: 0.78em;
   height: 0.78em;
@@ -123,6 +118,15 @@
   stroke: #ffe2a6;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+/* The painting did not load: the stairs are only the light on their keys */
+.home-path.is-stairs {
+  mask-image: linear-gradient(to right, #000 58%, transparent 98%);
+}
+
+.home-path.is-stairs path {
+  stroke: #cfdcff;
 }
 
 .home-star {
@@ -201,6 +205,10 @@
     top: calc(5.4rem + min(16.6cqw, 9cqh) * 1.22 + 2.5rem);
     padding: 0.6rem 0.6rem 0.6rem 0;
     font-size: 1rem;
+  }
+
+  .home-path.is-stairs {
+    translate: 0 calc(-17 * var(--px));
   }
 
   .home-star {

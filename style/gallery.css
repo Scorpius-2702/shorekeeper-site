@@ -91,9 +91,18 @@
   opacity: calc(var(--far, 0) * 0.55);
 }
 
+/* Focus on a picture: its shoreline runs past both sides and lights the water */
 .gallery-pick:focus-visible {
-  outline: 2px solid var(--veil);
-  outline-offset: 6px;
+  border-image: none;
+}
+
+.gallery-pick:focus-visible::before {
+  left: -1.6rem;
+  right: -1.6rem;
+  bottom: -2px;
+  height: 4px;
+  background-color: #f1f3ff;
+  box-shadow: 0 0 1.4rem 0.3rem rgb(143 180 255 / 0.75);
 }
 
 .gallery-thumb {
@@ -116,7 +125,9 @@
 }
 
 .gallery-list .is-missing .gallery-pick {
-  background-image: linear-gradient(#132235, #0c1624);
+  background:
+    var(--hollow) center / auto min(4rem, 30%) no-repeat,
+    linear-gradient(#14284a, #0d1a33);
 }
 
 .gallery-list .is-missing .item-title {
@@ -273,6 +284,7 @@
 }
 
 .gallery-source {
+  line-height: 1.5;
   opacity: 0.74;
 }
 
@@ -305,13 +317,6 @@
 
 #gallery.is-waiting :is(.gallery-star, .strip-bar, .gallery-info, .gallery-tabs) {
   opacity: 0;
-}
-
-.gallery-open:focus-visible,
-.gallery-post:focus-visible,
-.gallery-tab:focus-visible {
-  outline: 2px solid var(--veil);
-  outline-offset: 4px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -347,7 +352,14 @@
   }
 
   .gallery-foot {
+    gap: 1.1rem;
     margin-top: max(1.9rem, 6.4vw);
+  }
+
+  .gallery-list .is-missing .gallery-pick {
+    background-position:
+      center 24%,
+      0 0;
   }
 }
 

@@ -493,6 +493,25 @@ function restHome() {
   }
 }
 
+function layStairs() {
+  if (homeArt.complete === false || homeArt.naturalWidth > 0) {
+    return;
+  }
+  const far = [1375, 1030, 730, 590, 460];
+  const lips = stairEnds.map(([x, y], i) => {
+    const under = `${x + (2560 - x) * 0.22} ${y + (far[i] - y) * 0.22 + 17}`;
+    return `M${x} ${y}L2560 ${far[i]}M${under}L2560 ${far[i] + 17}`;
+  });
+  homePath.classList.add('is-stairs');
+  for (const tail of homeTails) {
+    tail.setAttribute('d', lips.join(''));
+  }
+  homeArt.addEventListener('load', () => {
+    homePath.classList.remove('is-stairs');
+    homePath.style.visibility = 'hidden';
+  });
+}
+
 function setupHome() {
   const openedAt = document.getElementById(location.hash.slice(1));
   const tall = homeScreen.clientWidth / homeScreen.clientHeight <= 29 / 20;
@@ -503,10 +522,12 @@ function setupHome() {
     homeEarly = gsap.delayedCall(0.4, sayWords, [[0, 0.3, 0.45]]);
   }
   homeScreen.classList.add('is-awake');
+  const painted = homeArt.decode();
+  painted.catch(layStairs);
   if (reduceMotion) {
     return;
   }
-  homeArt.decode().then(() => {
+  painted.then(() => {
     if (homeRests === false && homeInView && screenTimeline === null) {
       homeRests = true;
       wakeHome(tall);

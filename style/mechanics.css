@@ -1,0 +1,600 @@
+/* Mechanics: her star and the wandering star act out each mechanic on the night sea while it is read */
+.skill-details {
+  --deep: 7 11 19;
+  position: relative;
+  display: none;
+  min-height: 100vh;
+  margin-top: 100vh;
+  background-color: rgb(var(--deep));
+}
+
+.is-open .skill-details {
+  display: grid;
+  grid-template-rows: auto 1fr;
+}
+
+.is-closing .skill-details,
+.skill-details:has(.detail-what[hidden]):has(.detail-related[hidden]) {
+  display: none;
+}
+
+.detail-what,
+.detail-related {
+  z-index: 1;
+  grid-column: 1;
+  width: min(31rem, 36vw);
+  margin-left: var(--space-side);
+}
+
+.detail-what {
+  grid-row: 1;
+  padding-top: 5.6rem;
+}
+
+.detail-related {
+  grid-row: 2;
+  padding-bottom: 20vh;
+}
+
+.detail-what:has(+ .detail-related[hidden]) {
+  padding-bottom: 12vh;
+}
+
+.detail-what[hidden],
+.detail-related[hidden],
+.mechanics-stage[hidden] {
+  display: none;
+}
+
+.skill-details h4 {
+  margin: 0;
+  font-family: var(--font-voice);
+  font-weight: 400;
+  font-size: 2.5rem;
+  line-height: 1.1;
+}
+
+.detail-related > h4 {
+  margin-bottom: 1.4rem;
+  font-size: 1.45rem;
+  line-height: 1.3;
+  color: #c6d8ec;
+}
+
+.skill-what,
+.skill-related {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 1.12rem;
+  line-height: 1.72;
+}
+
+.mechanic {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 50vh;
+  color: #8593ab;
+  cursor: pointer;
+  transition: color var(--duration-4);
+}
+
+.mechanic:first-child {
+  justify-content: flex-start;
+  min-height: 44vh;
+  padding-top: 2.6rem;
+}
+
+.mechanic:only-child {
+  min-height: 60vh;
+}
+
+.mechanic.is-on {
+  color: var(--veil);
+  cursor: auto;
+}
+
+.mechanic > * {
+  max-width: none;
+  margin: 0 0 1rem;
+}
+
+.mechanic > :last-child {
+  margin-bottom: 0;
+}
+
+.mechanic > .what-title {
+  margin-bottom: 0.7rem;
+  font-family: var(--font-voice);
+  font-weight: 400;
+  font-size: 1.9rem;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.skill-what ul {
+  padding-left: 1.1em;
+}
+
+.skill-what li {
+  margin-bottom: 0.45rem;
+}
+
+/* Related skills are keys: resting on one plays its first mechanic, pressing it opens that skill */
+.skill-related > li {
+  margin: 0 0 2rem;
+}
+
+.skill-related > li:last-child {
+  margin-bottom: 0;
+}
+
+.related-key {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 0.9rem;
+  width: 100%;
+  min-height: 4.9rem;
+  padding: 0.7rem 1rem 1.5rem;
+  border: 0;
+  background: linear-gradient(#0a1220, #13203a 64%, #1c2d52);
+  box-shadow:
+    inset 1px 0 0 rgb(170 196 255 / 0.2),
+    inset -1px 0 0 rgb(1 3 8 / 0.8);
+  color: var(--veil);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.34s cubic-bezier(0.25, 0.6, 0.3, 1);
+}
+
+.related-key > * {
+  position: relative;
+}
+
+.related-key .mini-icon {
+  grid-row: 1 / 3;
+}
+
+.related-name {
+  align-self: end;
+  font-family: var(--font-voice);
+  font-size: 1.32rem;
+  line-height: 1.2;
+}
+
+.related-type {
+  align-self: start;
+  font-size: 0.95rem;
+  line-height: 1.3;
+  color: #b9c6da;
+}
+
+.related-key::before,
+.related-key::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+
+.related-key::before {
+  top: 0;
+  background: linear-gradient(to top, rgb(96 138 255 / 0.42) 0.9rem, rgb(74 108 230 / 0.12) 60%, transparent);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.related-key::after {
+  height: 0.9rem;
+  background:
+    linear-gradient(90deg, #e4e6ff, #f4f5ff 42%, #aeb9ff) 0 0 / 100% 2px no-repeat,
+    linear-gradient(90deg, transparent 22%, rgb(140 168 255 / 0.9) 22%, rgb(214 226 255 / 0.95) 60%) 0 8px / 100% 2px
+      no-repeat,
+    linear-gradient(#0a1020, #05080f);
+}
+
+@media (hover: hover) {
+  .related-key:hover {
+    transform: translateY(0.28rem);
+  }
+
+  .related-key:hover::before {
+    opacity: 1;
+  }
+}
+
+.related-key:focus-visible,
+.related-key:active {
+  transform: translateY(0.28rem);
+}
+
+.related-key:focus-visible::before,
+.related-key:active::before {
+  opacity: 1;
+}
+
+.related-key + p {
+  max-width: none;
+  margin: 0.8rem 0 0;
+}
+
+.related-key + p::first-letter {
+  text-transform: uppercase;
+}
+
+/* The stage: a night sea, with the horizon at --shore */
+.mechanics-stage {
+  --head: 4.2rem;
+  --shore: 53%;
+  position: sticky;
+  top: var(--head);
+  grid-row: 1 / 3;
+  grid-column: 1;
+  align-self: start;
+  justify-self: end;
+  width: 66vw;
+  height: calc(100vh - var(--head));
+  background:
+    linear-gradient(90deg, transparent 20%, rgb(127 199 255 / 0.5) 45% 65%, transparent) 0 var(--shore) / 100% 1.5px
+      no-repeat,
+    linear-gradient(rgb(var(--deep)), #0f1a2a var(--shore), #0c1421 var(--shore), #05080d);
+  clip-path: inset(0 0 -2rem);
+  pointer-events: none;
+}
+
+.mechanics-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(
+    90deg,
+    rgb(var(--deep)),
+    rgb(var(--deep) / 0.76) 11%,
+    rgb(var(--deep) / 0.34) 23%,
+    rgb(var(--deep) / 0) 36%
+  );
+}
+
+.stage-lake {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.7s;
+}
+
+.stage-lake.is-ready {
+  opacity: 1;
+}
+
+.stage-scene {
+  position: absolute;
+  z-index: 1;
+  right: 0;
+  top: 0;
+  width: 57vw;
+  height: 100%;
+  overflow: visible;
+}
+
+.stage-again {
+  position: absolute;
+  z-index: 2;
+  width: 5rem;
+  height: 7.4rem;
+  margin: -3.7rem 0 0 -2.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.scene-sky {
+  fill: none;
+  stroke: #c5d8ff;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  opacity: 0.4;
+}
+
+.scene-sky.is-near {
+  stroke-width: 2.2;
+  opacity: 0.55;
+}
+
+.scene-her path {
+  fill: #dff3ff;
+}
+
+.scene-her .her-facet {
+  fill: #9ccbf5;
+}
+
+.her-glow,
+.rover-care,
+.act-glow {
+  fill: url("#stage-ice");
+}
+
+.scene-rover path {
+  fill: var(--star-core);
+}
+
+.rover-glow {
+  fill: url("#stage-gold");
+}
+
+.rover-care {
+  opacity: 0;
+}
+
+.scene-foe path {
+  fill: none;
+  stroke: #a3aed0;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+
+/* What the acts draw */
+.act-ray {
+  fill: #e6f5ff;
+}
+
+.act-trail,
+.act-wake {
+  fill: none;
+  stroke: #bfe2ff;
+  stroke-width: 1.4;
+}
+
+.act-wake {
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.act-wake.is-pale {
+  stroke: #b9b4ff;
+}
+
+.act-mote path,
+.core-heart {
+  fill: #eaf7ff;
+}
+
+.act-ripple,
+.act-heal {
+  fill: none;
+  stroke: #cfe8ff;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.act-heal {
+  fill: rgb(143 211 255 / 0.1);
+  stroke: var(--ice);
+  stroke-width: 2.6;
+}
+
+.act-core path {
+  fill: #0d245c;
+  stroke: #9fd0ff;
+  stroke-width: 1.5;
+}
+
+.act-dial {
+  fill: none;
+  stroke: #cfe8ff;
+  stroke-width: 1.8;
+}
+
+.act-hand {
+  fill: none;
+  stroke: var(--ice);
+  stroke-width: 2.2;
+}
+
+.act-count {
+  fill: #cfe0ff;
+  font: 400 17px var(--font-data);
+}
+
+.act-wing {
+  color: #9ad9ff;
+}
+
+.act-wing.is-pale {
+  color: #b9b4ff;
+}
+
+.realm-fill {
+  fill: url("#stage-realm");
+}
+
+.realm-edge,
+.realm-halo,
+.realm-star,
+.realm-tips {
+  fill: none;
+  stroke: #dbe6ff;
+  stroke-width: 1.8;
+}
+
+.realm-halo {
+  stroke: rgb(127 178 255 / 0.16);
+  stroke-width: 9;
+}
+
+.realm-star {
+  stroke: rgb(140 172 255 / 0.5);
+  stroke-width: 0.9;
+}
+
+.realm-tips {
+  stroke-width: 4.4;
+  stroke-linecap: round;
+}
+
+.tone-key {
+  fill: rgb(16 27 51 / 0.86);
+  stroke: rgb(170 196 255 / 0.3);
+}
+
+.tone-pale {
+  fill: url("#stage-pale");
+}
+
+.tone-lit {
+  fill: url("#stage-full");
+}
+
+.tone-lip {
+  fill: none;
+  stroke: #d5dcff;
+  stroke-width: 2;
+}
+
+.act-blow {
+  fill: none;
+  stroke: #9aa6c6;
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.act-ghost {
+  fill: rgb(143 211 255 / 0.5);
+}
+
+/* Phones and tablets: the stage stays on top and the text passes under it */
+@media (max-width: 1000px) {
+  .skill-details {
+    --deep: 8 14 25;
+    order: 4;
+    min-height: 0;
+    margin: 0;
+  }
+
+  .detail-what,
+  .detail-related {
+    width: auto;
+    margin: 0 5.4vw;
+  }
+
+  .skill-details h4 {
+    font-size: 1.9rem;
+  }
+
+  .detail-related > h4 {
+    font-size: 1.45rem;
+  }
+
+  .skill-what,
+  .skill-related {
+    font-size: 1.08rem;
+    line-height: 1.65;
+  }
+
+  .mechanic > .what-title {
+    margin-bottom: 0.5rem;
+    font-size: 1.5rem;
+  }
+
+  .act-count {
+    font-size: 27px;
+  }
+}
+
+@media (max-width: 1000px) and (min-aspect-ratio: 1/1) {
+  .detail-what,
+  .detail-related {
+    width: 40vw;
+    margin-right: 0;
+  }
+
+  .detail-what {
+    padding-top: 2.4rem;
+  }
+
+  .mechanic:nth-child(n) {
+    min-height: 74vh;
+    padding: 1.4rem 0;
+  }
+
+  .mechanics-stage {
+    width: 58vw;
+  }
+
+  .stage-scene {
+    width: 52vw;
+  }
+}
+
+@media (max-width: 1000px) and (max-aspect-ratio: 1/1) {
+  .is-open .skill-details {
+    grid-template-rows: auto auto auto;
+  }
+
+  .detail-what {
+    grid-row: 2;
+    padding-top: 1.2rem;
+  }
+
+  .detail-related {
+    grid-row: 3;
+    padding-bottom: 5rem;
+  }
+
+  .mechanic:nth-child(n) {
+    justify-content: flex-start;
+    min-height: 32svh;
+    padding-top: 1.6rem;
+  }
+
+  .mechanics-stage {
+    z-index: 2;
+    grid-row: 1;
+    justify-self: stretch;
+    width: auto;
+    height: min(76vw, 42svh);
+  }
+
+  .mechanics-stage::after {
+    bottom: -1.6rem;
+    background-image: linear-gradient(
+      rgb(var(--deep) / 0.9),
+      rgb(var(--deep) / 0) 3rem calc(100% - 5rem),
+      rgb(var(--deep) / 0.86) calc(100% - 1.7rem),
+      rgb(var(--deep) / 0.5) calc(100% - 0.8rem),
+      rgb(var(--deep) / 0)
+    );
+  }
+
+  .stage-scene {
+    top: calc(1.5rem - (100% - 1.5rem) * 0.12);
+    right: auto;
+    left: -10vw;
+    width: 120vw;
+    height: calc((100% - 1.5rem) * 1.14);
+  }
+}
+
+@media (max-width: 600px) and (max-aspect-ratio: 1/1) {
+  .mechanic:nth-child(n) {
+    min-height: 38svh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mechanic,
+  .related-key,
+  .related-key::before,
+  .stage-lake {
+    transition: none;
+  }
+}

@@ -39,7 +39,12 @@ header::before {
   position: absolute;
   inset: 0 0 -1.5rem;
   z-index: -1;
-  background-image: linear-gradient(rgb(var(--ground) / 0.94) 58%, rgb(var(--ground) / 0.6) 78%, transparent);
+  background-image: linear-gradient(
+    rgb(var(--ground)) calc(100% - 1.8rem),
+    rgb(var(--ground) / 0.74) calc(100% - 1.15rem),
+    rgb(var(--ground) / 0.28) calc(100% - 0.5rem),
+    transparent
+  );
   opacity: 0;
   transition:
     opacity var(--duration-2),
@@ -54,6 +59,16 @@ header.is-loose::before {
   opacity: 1;
 }
 
+/* No text scrolls under the header while the sky of Black Shores is in view, so its ground ends softly */
+:root:not(:has([data-layer="reader"])) header.is-loose[data-screen="black-shores"]::before {
+  background-image: linear-gradient(
+    rgb(var(--ground) / 0.94) 44%,
+    rgb(var(--ground) / 0.56) 66%,
+    rgb(var(--ground) / 0.16) 86%,
+    transparent
+  );
+}
+
 header button {
   padding: 0;
   border: 0;
@@ -61,11 +76,6 @@ header button {
   color: inherit;
   font: inherit;
   cursor: pointer;
-}
-
-header :focus-visible {
-  outline: 2px solid var(--veil);
-  outline-offset: 4px;
 }
 
 .logo {
@@ -223,6 +233,11 @@ nav a[aria-current] {
     display: none;
   }
 
+  /* Black Shores says its own name in large letters, except on the page of a record */
+  :root:not(:has([data-layer="reader"])) header[data-screen="black-shores"] .place {
+    display: none;
+  }
+
   header:is([data-screen="end"], .menu-open) .logo {
     display: block;
     opacity: 1;
@@ -247,7 +262,7 @@ nav a[aria-current] {
     visibility: hidden;
     touch-action: none;
     transition:
-      opacity var(--duration-4),
+      opacity var(--duration-3) var(--duration-1),
       visibility var(--duration-4),
       background-image 0s var(--duration-4);
     transition-behavior: allow-discrete;
@@ -259,14 +274,22 @@ nav a[aria-current] {
       url("../images/26-1080.webp");
     opacity: 1;
     visibility: visible;
-    transition: opacity var(--duration-4);
+    transition: opacity var(--duration-2);
   }
 
+  /* The words come after the picture and leave before it, so they never cross the words of the page */
   nav ul {
     position: absolute;
     left: 5.4vw;
     top: 5.6rem;
     display: block;
+    opacity: 0;
+    transition: opacity var(--duration-1);
+  }
+
+  .menu-open nav ul {
+    opacity: 1;
+    transition: opacity var(--duration-3) var(--duration-1);
   }
 
   nav a {

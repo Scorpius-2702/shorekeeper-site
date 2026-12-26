@@ -47,13 +47,9 @@
   margin: 0;
 }
 
-.black-shores :focus-visible {
-  outline: 2px solid var(--veil);
-  outline-offset: 6px;
-}
-
 .black-shores :is(h3, h4):focus {
   outline: none;
+  border-image: none;
 }
 
 .black-shores[data-layer="sector"] {
@@ -186,9 +182,16 @@
 }
 
 .bs-intro p {
+  margin-top: 1.3rem;
   font-size: 1.02rem;
   line-height: 1.62;
   text-wrap: pretty;
+  color: #cdd8ea;
+}
+
+.black-shores > .lost-box {
+  position: absolute;
+  inset: 0 5vw 0 46vw;
 }
 
 /* Black Shores: names of the four sectors */
@@ -216,11 +219,20 @@
 
 .bar:focus-visible {
   outline: none;
+  border-image: none;
 }
 
 .bar:focus-visible .bar-label {
-  outline: 3px solid var(--veil);
-  outline-offset: 12px;
+  outline: 2px solid transparent;
+  border-image: var(--focus) fill 0 / 0 / 0.2em 0.5em 0.4em;
+}
+
+.bar[data-place="right"]:focus-visible .bar-label {
+  border-image-outset: 0.2em 1.5em 0.4em 0.5em;
+}
+
+.bar[data-place="left"]:focus-visible .bar-label {
+  border-image-outset: 0.2em 0.5em 0.4em 1.5em;
 }
 
 .bar[data-role="none"] {
@@ -233,10 +245,9 @@
   pointer-events: none;
 }
 
-.bar[data-role="sky"]:focus-visible .bar-label {
-  border-radius: 0.3em;
-  outline-width: 6px;
-  outline-offset: 14px;
+/* On the ring the light of the star is the focus: it opens on the name and names its entries */
+.has-sky .bar[data-role="sky"]:focus-visible .bar-label {
+  border-image: none;
 }
 
 .bar[data-role="sky"]::before {
@@ -368,14 +379,15 @@
 
 .tape:focus-visible {
   outline: none;
+  border-image: none;
 }
 
 .tape:focus-visible::before {
   content: "";
   position: absolute;
   inset: var(--ring, 0);
-  outline: 2px solid var(--veil);
-  outline-offset: 6px;
+  outline: 2px solid transparent;
+  border-image: var(--focus) fill 0 / 0 / 0 0.5rem 0.4rem;
 }
 
 .tape-words,
@@ -623,9 +635,26 @@ header.is-day[data-screen="black-shores"]::before {
   transform: translateX(6px);
 }
 
-.bs-reader :is(.reader-body, .reader-next):focus-visible,
-.bs-reader .reader-body :focus-visible {
-  outline-color: var(--day-ink);
+/* In daylight the lit key turns to ink */
+.bs-reader :is(.reader-body, .reader-next) {
+  --focus: linear-gradient(
+    to top,
+    rgb(11 31 66 / 0.55) 1px,
+    transparent 1px 4px,
+    #0b1f42 4px 6px,
+    rgb(38 84 160 / 0.34) 6px,
+    rgb(38 84 160 / 0.1) 1.4rem,
+    transparent 2.6rem
+  );
+}
+
+.bs-reader .reader-body:focus-visible {
+  border-image: linear-gradient(90deg, var(--day-ink) 3px, transparent 3px) fill 0 / 0 / 0 0.5rem;
+}
+
+.bs-reader ::selection {
+  color: #fff;
+  background-color: #23509e;
 }
 
 /* Black Shores: the gold star and the edge line */
@@ -752,6 +781,10 @@ header.is-day[data-screen="black-shores"]::before {
   margin: 0;
   font-size: 0.97rem;
   line-height: 1.55;
+}
+
+.is-tall > .lost-box {
+  inset: 0 5vw 24svh;
 }
 
 .is-tall .sky-meta {

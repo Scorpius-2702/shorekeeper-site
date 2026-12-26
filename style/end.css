@@ -162,9 +162,11 @@
   white-space: pre;
 }
 
+/* Her words come out of noughts and ones, as her butterflies do */
 .quote-line i {
-  font: 400 0.82em / 1 var(--font-data);
-  opacity: 0.62;
+  font-style: normal;
+  color: var(--ice);
+  opacity: 0.72;
 }
 
 #end figcaption {
@@ -194,11 +196,6 @@
 
 .end-copy a:is(:hover, :focus-visible) {
   text-decoration-thickness: 2px;
-}
-
-.end-copy a:focus-visible {
-  outline: 2px solid var(--veil);
-  outline-offset: 4px;
 }
 
 .end-copy .icon {

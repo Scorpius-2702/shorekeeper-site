@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Shorekeeper</title>
     <meta name = "description" content = "A fan-made site about the Shorekeeper from Wuthering Waves.">
+    <meta name = "theme-color" content = "#05080d">
     <link rel = "preconnect" href = "https://fonts.googleapis.com">
     <link rel = "preconnect" href = "https://fonts.gstatic.com" crossorigin>
     <link href = "https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Old+Standard+TT:ital,wght@0,400;1,400&family=Bona+Nova:ital@1&display=swap" rel="stylesheet">
@@ -15,7 +16,9 @@
     <link rel = "stylesheet" href = "style/home.css">
     <link rel = "stylesheet" href = "style/gallery.css">
     <link rel = "stylesheet" href = "style/viewer.css">
+    <link rel = "stylesheet" href = "style/comic-reader.css">
     <link rel = "stylesheet" href = "style/skills.css">
+    <link rel = "stylesheet" href = "style/mechanics.css">
     <link rel = "stylesheet" href = "style/terms.css">
     <link rel = "stylesheet" href = "style/story.css">
     <link rel = "stylesheet" href = "style/black-shores.css">
@@ -34,9 +37,12 @@
     <script src = "script/home.js" defer></script>
     <script src = "script/lake.js" defer></script>
     <script src = "script/viewer.js" defer></script>
+    <script src = "script/comic-reader.js" defer></script>
     <script src = "script/gallery.js" defer></script>
     <script src = "script/skills.js" defer></script>
     <script src = "script/terms.js" defer></script>
+    <script src = "script/mechanics.js" defer></script>
+    <script src = "script/mechanics-acts.js" defer></script>
     <script src = "script/story.js" defer></script>
     <script src = "script/black-shores.js" defer></script>
     <script src = "script/black-shores-sky.js" defer></script>
@@ -131,40 +137,40 @@
                 <li data-group = "art" data-date = "" data-full = "images/art-2.jpg" data-srcset = "images/art-2.jpg 800w, images/art-2.jpg 1200w, images/art-2.jpg 2400w">
                     <button type = "button" class = "gallery-pick"><img src = "images/art-2.jpg" alt = "Shorekeeper birthday art" class = "gallery-thumb" draggable="false"><span class = "item-title">Before</span></button>
                 </li>
-                <li data-group = "comic" data-pages = "images/Her Story 2.jpg">
+                <li data-group = "comic" data-pages = "images/Her Story 2.jpg" data-panels = "2.97 2.66 94.05 30.42, 2.97 32.13 94.05 19.17, 2.97 50.32 94.05 19.51, 1.7 65.03 97.45 34.77">
                     <button type = "button" class = "gallery-pick"><img src = "images/Her Story 2.jpg" srcset = "images/Her%20Story%202-600.webp 600w" sizes = "30vh" alt = "Trick or Treat comic" class = "gallery-thumb" draggable="false"><span class = "item-title">Trick or Treat</span></button>
                 </li>
-                <li data-group = "comic" data-pages = "images/Her Story 3.jpg">
+                <li data-group = "comic" data-pages = "images/Her Story 3.jpg" data-panels = "2.11 0.22 95.06 33.76, 2.21 33.18 95.06 33.76, 2.11 66.14 95.06 33.76">
                     <button type = "button" class = "gallery-pick"><img src = "images/Her Story 3.jpg" srcset = "images/Her%20Story%203-600.webp 600w" sizes = "30vh" alt = "What should I call you? comic" class = "gallery-thumb" draggable="false"><span class = "item-title">What should I call you?</span></button>
                 </li>
-                <li data-group = "comic" data-pages = "images/Her Story 4.jpg">
+                <li data-group = "comic" data-pages = "images/Her Story 4.jpg" data-panels = "2.98 0.8 95.32 51.2, 1.28 41.6 98.3 58.14">
                     <button type = "button" class = "gallery-pick"><img src = "images/Her Story 4.jpg" srcset = "images/Her%20Story%204-600.webp 600w" sizes = "30vh" alt = "Good or Bad? comic" class = "gallery-thumb" draggable="false"><span class = "item-title">Good or Bad?</span></button>
                 </li>
-                <li data-group = "comic" data-pages = "images/Her Story 5.jpg">
+                <li data-group = "comic" data-pages = "images/Her Story 5.jpg" data-panels = "2.33 0.22 96.5 28.89, 0 24 100 42.67, 0.47 62.9 99.07 37">
                     <button type = "button" class = "gallery-pick"><img src = "images/Her Story 5.jpg" srcset = "images/Her%20Story%205-600.webp 600w" sizes = "30vh" alt = "Mother? comic" class = "gallery-thumb" draggable="false"><span class = "item-title">Mother?</span></button>
                 </li>
-                <li data-group = "comic" data-pages = "images/Our Story - 1.png">
+                <li data-group = "comic" data-pages = "images/Our Story - 1.png" data-panels = "2.61 2.25 95.39 24.46, 2.54 26.03 95.46 24.51, 2.54 49.71 95.32 24.46, 2.27 73.19 95.6 24.51">
                     <button type = "button" class = "gallery-pick"><img src = "images/Our Story - 1.png" srcset = "images/Our%20Story%20-%201-600.webp 600w" sizes = "30vh" alt = "Did I teached you that? comic" class = "gallery-thumb" draggable="false"><span class = "item-title">Did I teached you that?</span></button>
                 </li>
-                <li data-group = "comic" data-pages = "images/Our Story - 2.png">
+                <li data-group = "comic" data-pages = "images/Our Story - 2.png" data-panels = "2.13 2.35 95.74 48.22, 1.28 47.44 98.3 48.22">
                     <button type = "button" class = "gallery-pick"><img src = "images/Our Story - 2.png" srcset = "images/Our%20Story%20-%202-600.webp 600w" sizes = "30vh" alt = "Your hand comic" class = "gallery-thumb" draggable="false"><span class = "item-title">Your hand</span></button>
                 </li>
-                <li data-group = "comic" data-pages = "images/Our Story - 3.png">
+                <li data-group = "comic" data-pages = "images/Our Story - 3.png" data-panels = "2.98 1.16 89.79 46.92, 1.28 47.15 92.34 50.61">
                     <button type = "button" class = "gallery-pick"><img src = "images/Our Story - 3.png" srcset = "images/Our%20Story%20-%203-600.webp 600w" sizes = "30vh" alt = "Did I teached you that? comic" class = "gallery-thumb" draggable="false"><span class = "item-title">Did I teached you that?</span></button>
                 </li>
-                <li data-group = "comic" data-pages = "images/Our Story 4.png">
+                <li data-group = "comic" data-pages = "images/Our Story 4.png" data-panels = "1.66 1.22 96.72 60.23, 1.66 61.22 96.72 38.78">
                     <button type = "button" class = "gallery-pick"><img src = "images/Our Story 4.png" srcset = "images/Our%20Story%204-600.webp 600w" sizes = "30vh" alt = "Welcome home comic" class = "gallery-thumb" draggable="false"><span class = "item-title">Welcome home</span></button>
                 </li>
-                <li data-group = "comic" data-pages = "images/Our Story - 5.png">
+                <li data-group = "comic" data-pages = "images/Our Story - 5.png" data-panels = "2.13 0.29 94.89 46.45, 2.13 40.28 95.74 58.51">
                     <button type = "button" class = "gallery-pick"><img src = "images/Our Story - 5.png" srcset = "images/Our%20Story%20-%205-600.webp 600w" sizes = "30vh" alt = "Mix-up comic" class = "gallery-thumb" draggable="false"><span class = "item-title">Mix-up</span></button>
                 </li>
-                <li data-group = "comic" data-pages = "images/Our Story - 7.png">
+                <li data-group = "comic" data-pages = "images/Our Story - 7.png" data-panels = "3.68 2.93 93.12 24.12, 3.61 26.37 93.19 24.17, 3.61 49.66 92.98 24.12, 3.34 72.8 93.26 24.95">
                     <button type = "button" class = "gallery-pick"><img src = "images/Our Story - 7.png" srcset = "images/Our%20Story%20-%207-600.webp 600w" sizes = "30vh" alt = "In a hurry comic" class = "gallery-thumb" draggable="false"><span class = "item-title">In a hurry</span></button>
                 </li>
-                <li data-group = "comic" data-pages = "images/Our Story - 6.png">
+                <li data-group = "comic" data-pages = "images/Our Story - 6.png" data-panels = "1.66 1.22 96.72 43.38, 1.66 44.37 96.72 55.63">
                     <button type = "button" class = "gallery-pick"><img src = "images/Our Story - 6.png" srcset = "images/Our%20Story%20-%206-600.webp 600w" sizes = "30vh" alt = "Step-mother" class = "gallery-thumb" draggable="false"><span class = "item-title">Step-mother</span></button>
                 </li>
-                <li data-group = "comic" data-pages = "images/Our Story - 8.png">
+                <li data-group = "comic" data-pages = "images/Our Story - 8.png" data-panels = "46.46 1.25 98.27 1.25 98.27 75.3 43.59 64.65, 1.7 1.25 46.65 1.25 45.41 28.52 1.7 28.25, 1.7 28.11 45.42 28.39 43.77 64.68 1.7 56.49, 1.7 56.35 98.25 75.16 98.25 99.85 1.7 99.85">
                     <button type = "button" class = "gallery-pick"><img src = "images/Our Story - 8.png" srcset = "images/Our%20Story%20-%208-600.webp 600w" sizes = "30vh" alt = "Christmas with you" class = "gallery-thumb" draggable="false"><span class = "item-title">Christmas with you</span></button>
                 </li>
                 <li data-group = "ani" data-youtube = "SFw3hN5xFnc" data-date = "2025-06-21" data-full = "images/Animation 1.png" data-srcset = "images/Animation 1.png 800w, images/Animation 1.png 1300w">
@@ -192,7 +198,7 @@
         <!--Stage 3: Replicate Skills page-->
         <section id = "skills" class = "screen skills">
             <img src ="images/gallery-1.jpg" alt = "" class = "skill-backdrop" loading = "lazy">
-            <video class = "skill-video" muted loop playsinline preload="none"></video> 
+            <video class = "skill-video" muted loop playsinline preload="metadata"></video> 
             <canvas class = "skill-still"></canvas>
             <div class = "skill-shade"></div>
             <button class="skill-close" type="button">
@@ -221,9 +227,25 @@
         <span class = "skill-star" aria-hidden = "true"><svg viewBox="-6.5 -9 13 19.5"><path d="M0-9C.7-2.3 1.6-1.1 6.5 0C1.6 1.1.7 2.5 0 10.5C-.7 2.5-1.6 1.1-6.5 0C-1.6-1.1-.7-2.3 0-9Z"/></svg></span>
 
         <div class="skill-details">
-            <div class="read-rail" aria-hidden="true">
-                <span class="read-line"></span>
-                <span class="read-tip"><svg viewBox="-6.5 -9 13 19.5"><path d="M0-9C.7-2.3 1.6-1.1 6.5 0C1.6 1.1.7 2.5 0 10.5C-.7 2.5-1.6 1.1-6.5 0C-1.6-1.1-.7-2.3 0-9Z"/></svg></span>
+            <div class = "mechanics-stage">
+                <canvas class = "stage-lake" aria-hidden = "true"></canvas>
+                <svg class = "stage-scene" viewBox = "0 0 760 570" aria-hidden = "true">
+                    <defs>
+                        <radialGradient id = "stage-ice"><stop stop-color="#bfe6ff" stop-opacity=".62"/><stop offset=".22" stop-color="#8fd3ff" stop-opacity=".26"/><stop offset=".55" stop-color="#6ea2ff" stop-opacity=".08"/><stop offset="1" stop-color="#6ea2ff" stop-opacity="0"/></radialGradient>
+                        <radialGradient id = "stage-gold"><stop stop-color="#ffe8b2" stop-opacity=".55"/><stop offset=".3" stop-color="#ffd68c" stop-opacity=".18"/><stop offset="1" stop-color="#d4b06a" stop-opacity="0"/></radialGradient>
+                        <radialGradient id = "stage-realm"><stop stop-color="#5f8dff" stop-opacity=".03"/><stop offset=".72" stop-color="#5f8dff" stop-opacity=".08"/><stop offset="1" stop-color="#8fb8ff" stop-opacity=".3"/></radialGradient>
+                        <linearGradient id = "stage-full" x2="0" y2="1"><stop stop-color="#2c4a94"/><stop offset="1" stop-color="#b9d6ff"/></linearGradient>
+                        <linearGradient id = "stage-pale" x2="0" y2="1"><stop stop-color="#16254a"/><stop offset="1" stop-color="#56699f"/></linearGradient>
+                    </defs>
+                    <path class = "scene-sky" d = "M757 124h.01M755 186h.01M74 -20h.01M508 -19h.01M-24 114h.01M190 -42h.01M-78 190h.01M549 201h.01M518 -107h.01M-56 -84h.01M-84 -17h.01M780 9h.01M411 5h.01M391 -112h.01M164 94h.01M444 -72h.01M604 16h.01M290 -59h.01M94 -88h.01M361 78h.01M605 89h.01M459 208h.01M83 231h.01M-31 45h.01M220 -107h.01M603 -63h.01M156 189h.01M332 18h.01M216 37h.01M517 118h.01"/>
+                    <path class = "scene-sky is-near" d = "M10 186h.01M135 -17h.01M447 -14h.01M583 84h.01M783 133h.01M311 -90h.01M-14 -59h.01M617 -79h.01M423 178h.01"/>
+                    <g class = "scene-back"></g>
+                    <g class = "scene-foe"><path d="M-35 1V11"/><path d="M-28 -19V3"/><path d="M-21 5.5V18.5"/><path d="M-14 -24V14"/><path d="M-7 6V24"/><path d="M0 -24V28"/><path d="M7 -27V-3"/><path d="M14 -11V29"/><path d="M21 -14.5V0.5"/><path d="M28 -6.5V20.5"/><path d="M35 -17.5V-8.5"/></g>
+                    <g class = "scene-rover"><circle class = "rover-care" r = "50" cy = "-4"/><circle class = "rover-glow" r = "36"/><path d = "M0-9C.7-2.3 1.6-1.1 6.5 0C1.6 1.1.7 2.5 0 10.5C-.7 2.5-1.6 1.1-6.5 0C-1.6-1.1-.7-2.3 0-9Z" transform = "translate(0 -7) scale(1.75)"/></g>
+                    <g class = "scene-her"><circle class = "her-glow" r = "104"/><g transform = "scale(4.8)"><path d = "M0-9C.7-2.3 1.6-1.1 6.5 0C1.6 1.1.7 2.5 0 10.5C-.7 2.5-1.6 1.1-6.5 0C-1.6-1.1-.7-2.3 0-9Z"/><path class = "her-facet" d = "M0 0V-9C.35-5.65.75-3.68 1.68-2.4ZM0 0H6.5C4.05.55 2.6 1.18 1.68 2.66ZM0 0V10.5C-.35 6.5-.75 4.15-1.68 2.66ZM0 0H-6.5C-4.05-.55-2.6-1.13-1.68-2.4Z"/></g></g>
+                    <g class = "scene-front"></g>
+                </svg>
+                <button class = "stage-again" type = "button" aria-label = "Play again"></button>
             </div>
             <div class="detail-what">
                 <h4>Mechanics</h4>
@@ -408,7 +430,7 @@
         <span class = "viewer-shore" aria-hidden = "true"></span>
         <span class = "viewer-star" aria-hidden = "true"><svg viewBox="-6.5 -9 13 19.5"><path d="M0-9C.7-2.3 1.6-1.1 6.5 0C1.6 1.1.7 2.5 0 10.5C-.7 2.5-1.6 1.1-6.5 0C-1.6-1.1-.7-2.3 0-9Z"/></svg></span>
         <button type = "button" class = "viewer-close">Close<kbd>Esc</kbd></button>
-        <div class = "viewer-stage"></div>
+        <div class = "viewer-stage" tabindex = "-1"></div>
         <div class = "viewer-bar">
             <p class = "viewer-head"><strong class = "viewer-title"></strong></p>
             <p class = "viewer-meta"><span class = "viewer-source visually-hidden"></span><a class = "viewer-post" target = "_blank" rel = "noopener">Original post on X</a><span class = "viewer-count"></span></p>

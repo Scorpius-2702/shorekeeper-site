@@ -5,6 +5,14 @@
 html{
     font-size: 110%;
     scroll-padding-top: var(--space-8);
+    color-scheme: dark;
+    scrollbar-color: #40557f #060a13;
+    -webkit-tap-highlight-color: rgb(143 211 255 / 0.14);
+}
+
+::selection{
+    color: #fff;
+    background-color: rgb(72 118 214 / 0.62);
 }
 
 @font-face {
@@ -61,6 +69,86 @@ html{
     --font-data: "Space Mono", monospace;
     --out: cubic-bezier(0.16, 1, 0.3, 1);
     --press: cubic-bezier(0.3, 0, 0.1, 1);
+
+    --focus: linear-gradient(
+      to top,
+      rgb(174 185 255 / 0.6) 1px,
+      transparent 1px 4px,
+      #eef0ff 4px 6px,
+      rgb(140 164 255 / 0.46) 6px,
+      rgb(140 164 255 / 0.14) 1.4rem,
+      transparent 2.6rem
+    );
+    --hollow: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="-7.5 -10 15 21.5"><path fill="%238fd3ff" fill-opacity=".08" stroke="%23a9d9ff" stroke-width=".42" d="M0-9C.7-2.3 1.6-1.1 6.5 0C1.6 1.1.7 2.5 0 10.5C-.7 2.5-1.6 1.1-6.5 0C-1.6-1.1-.7-2.3 0-9Z"/></svg>');
+}
+
+/* Keyboard focus: the word becomes a lit key, light rising from the two lines of its lip.
+   The clear outline is for Windows high contrast, which paints it */
+:root :focus-visible {
+  outline: 2px solid transparent;
+  outline-offset: 4px;
+  border-image: var(--focus) fill 0 / 0 / 0.1rem 0.6rem 0.4rem;
+}
+
+/* Something did not arrive: a hollow star keeps its place, as for an empty record in Black Shores */
+.lost-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 1rem;
+  color: var(--veil);
+  text-align: center;
+}
+
+.lost-star {
+  width: 2.1rem;
+  height: 3.15rem;
+  margin-bottom: 0.6rem;
+}
+
+.lost-star svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: rgb(143 211 255 / 0.08);
+  stroke: #a9d9ff;
+  stroke-width: 0.42;
+}
+
+.lost-box p {
+  margin: 0;
+  font-family: var(--font-voice);
+  font-size: 1.32rem;
+  line-height: 1.4;
+}
+
+.lost-box .lost-ways {
+  display: flex;
+  gap: 1.8rem;
+  font-family: var(--font-body);
+  font-size: 1rem;
+}
+
+.lost-ways :is(button, a) {
+  min-height: 2.6rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: 2.6rem;
+  text-decoration: underline;
+  text-decoration-color: rgb(232 237 246 / 0.5);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.34em;
+  cursor: pointer;
+}
+
+.lost-ways :is(button, a):is(:hover, :focus-visible) {
+  text-decoration-color: currentColor;
 }
 
 p,
@@ -159,6 +247,11 @@ figcaption {
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+}
+
+/* A painting without words that did not load leaves the night in its place, never a broken frame */
+.no-picture {
+    visibility: hidden !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
