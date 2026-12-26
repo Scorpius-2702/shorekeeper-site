@@ -7,7 +7,7 @@
     <meta name = "description" content = "A fan-made site about the Shorekeeper from Wuthering Waves.">
     <link rel = "preconnect" href = "https://fonts.googleapis.com">
     <link rel = "preconnect" href = "https://fonts.gstatic.com" crossorigin>
-    <link href = "https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@700&family=Old+Standard+TT:ital,wght@0,400;1,400&family=Bona+Nova:ital@1&display=swap" rel="stylesheet">
+    <link href = "https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Old+Standard+TT:ital,wght@0,400;1,400&family=Bona+Nova:ital@1&display=swap" rel="stylesheet">
     <link rel = "stylesheet" href = "style/base.css">
     <link rel = "stylesheet" href = "style/header.css">
     <link rel = "stylesheet" href = "style/music.css">
@@ -21,7 +21,6 @@
     <link rel = "stylesheet" href = "style/black-shores.css">
     <link rel = "stylesheet" href = "style/end.css">
     <link rel = "icon" href = "images/favicon.png" type = "image/png">
-    <script type = "importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"}}</script>
     <script src = "https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js" defer></script>
     <script src = "https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/MotionPathPlugin.min.js" defer></script>
     <script src = "https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrollTrigger.min.js" defer></script>
@@ -40,7 +39,8 @@
     <script src = "script/terms.js" defer></script>
     <script src = "script/story.js" defer></script>
     <script src = "script/black-shores.js" defer></script>
-    <script src = "script/black-shores-planets.js" defer></script>
+    <script src = "script/black-shores-sky.js" defer></script>
+    <script src = "script/black-shores-figures.js" defer></script>
     <script src = "script/end.js" defer></script>
     <script src = "script/start.js" defer></script>
 </head>
@@ -128,8 +128,8 @@
                 <li data-group = "art" data-date = "" data-full = "images/Art-3.jpg" data-srcset = "images/Art-3.jpg 800w, images/Art-3.jpg 1200w, images/Art-3.jpg 2400w">
                     <button type = "button" class = "gallery-pick"><img src = "images/Art-3.jpg" alt = "Shorekeeper birthday art" class = "gallery-thumb" draggable="false"><span class = "item-title">Our beginning</span></button>
                 </li>
-                <li data-group = "art" data-date = "" data-full = "images/Art-2.jpg" data-srcset = "images/Art-2.jpg 800w, images/Art-2.jpg 1200w, images/Art-2.jpg 2400w">
-                    <button type = "button" class = "gallery-pick"><img src = "images/Art-2.jpg" alt = "Shorekeeper birthday art" class = "gallery-thumb" draggable="false"><span class = "item-title">Before</span></button>
+                <li data-group = "art" data-date = "" data-full = "images/art-2.jpg" data-srcset = "images/art-2.jpg 800w, images/art-2.jpg 1200w, images/art-2.jpg 2400w">
+                    <button type = "button" class = "gallery-pick"><img src = "images/art-2.jpg" alt = "Shorekeeper birthday art" class = "gallery-thumb" draggable="false"><span class = "item-title">Before</span></button>
                 </li>
                 <li data-group = "comic" data-pages = "images/Her Story 2.jpg">
                     <button type = "button" class = "gallery-pick"><img src = "images/Her Story 2.jpg" srcset = "images/Her%20Story%202-600.webp 600w" sizes = "30vh" alt = "Trick or Treat comic" class = "gallery-thumb" draggable="false"><span class = "item-title">Trick or Treat</span></button>
@@ -313,65 +313,55 @@
         </section>
   
                 <!--Stage 5: Black Shores archive-->
-        <section id = "black-shores" class = "screen black-shores">
-            <div class = "bs-stars"></div>
-            <button class = "bs-close" type = "button">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"></path></svg>
-                All sectors
-            </button>
+        <section id = "black-shores" class = "screen black-shores" data-layer = "shore">
+            <div class = "bs-view" aria-hidden = "true">
+                <div class = "bs-her">
+                    <img src = "images/sky-her-dark.webp" width = "940" height = "960" alt = "" loading = "lazy" decoding = "async" draggable = "false">
+                    <img src = "images/sky-her-lit.webp" width = "940" height = "960" alt = "" loading = "lazy" decoding = "async" draggable = "false">
+                </div>
+            </div>
             <div class = "bs-intro">
                 <h2>Black Shores</h2>
                 <p>Tucked away in the tempestuous Stormy Sea lies an archipelago known for its lavish Tacetite deposits and as a refuge for the world's most talented individuals. With a mission to combat the destructive Lament, the Black Shores has fostered strong partnerships with nations across Solaris-3.</p>
             </div>
-            <div class = "bs-stage">
-                <canvas class = "bs-space" aria-hidden = "true"></canvas>
-                <div class = "bs-orbits">
-                    <span class = "bs-orbit"></span>
-                    <span class = "bs-orbit"></span>
-                    <span class = "bs-orbit"></span>
-                </div>
-                <div class = "bs-world"></div>
-                <div class ="bs-hud" aria-hidden="true" hidden>
-                    <div class = "hud-frame">
-                        <svg class = "hud-orbits">
-                            <ellipse class = "hud-orbit" cx = "50%" cy = "50%" rx = "48%" ry = "30%" pathlength = "100"/>
-                            <ellipse class = "hud-orbit" cx = "50%" cy = "50%" rx = "42%" ry = "40%" pathlength = "100"/>
-                        </svg>
-                        <div class = "hud-title">
-                            <p class = "hud-name"></p>
-                            <p class = "hud-meta"></p>
-                        </div>
-                        <span class = "hud-xy"></span>
-                        <span class = "hud-wh"></span>
+            <ul class = "bs-bars"></ul>
+            <div class = "bs-room" inert>
+                <button class = "bs-back" type = "button">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"></path></svg>
+                    Black Shores
+                </button>
+                <h3 class = "bs-room-name visually-hidden" tabindex = "-1"></h3>
+                <ol class = "bs-world"></ol>
+            </div>
+            <article class = "bs-reader" aria-labelledby = "reader-title" inert>
+                <button class = "reader-close" type = "button">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"></path></svg>
+                    <span></span>
+                </button>
+                <div class = "reader-head">
+                    <div class = "reader-night">
+                        <h3 class = "reader-title" id = "reader-title" tabindex = "-1"></h3>
+                    </div>
+                    <div class = "reader-day" aria-hidden = "true">
+                        <p class = "reader-title"></p>
                     </div>
                 </div>
-                <span class = "bs-sweep" aria-hidden= "true"></span>
-                <article class = "bs-reader" aria-labelledby="reader-title" tabindex="-1" hidden>
-                    <div class = "reader-head">
-                        <p class = "reader-meta"></p>
-                        <h3 class = "reader-title" id = "reader-title"></h3>
-                        <button class = "reader-close" type = "button">
-                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"></path></svg>
-                            All tapes
-                        </button>    
-                    </div>
-                    <div class = "reader-side">
-                        <p class = "reader-side-label"></p>
-                        <ol class = "reader-tracks"></ol>
-                    </div>
-                    <div class = "reader-body">
-                        <p class = "reader-count"></p>
-                        <h4 class = "reader-section"></h4>
-                        <div class = "reader-text"></div>
-                    </div>
-                    <figure class = "reader-figure">
+                <div class = "reader-body">
+                    <figure class = "reader-figure" hidden>
                         <img class = "reader-image" alt = "">
                     </figure>
-
-                </article>
-            </div>
-
-            <div class = "bs-bars"></div>
+                    <p class = "reader-meta"></p>
+                    <ol class = "reader-tracks"></ol>
+                    <h4 class = "reader-section" tabindex = "-1"></h4>
+                    <div class = "reader-text"></div>
+                </div>
+                <button class = "reader-next" type = "button">
+                    <span></span>
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+                </button>
+            </article>
+            <span class = "bs-star" aria-hidden = "true"><svg viewBox="-6.5 -9 13 19.5"><path d="M0-9C.7-2.3 1.6-1.1 6.5 0C1.6 1.1.7 2.5 0 10.5C-.7 2.5-1.6 1.1-6.5 0C-1.6-1.1-.7-2.3 0-9Z"/></svg></span>
+            <span class = "bs-gate" aria-hidden = "true"></span>
         </section>
 
 

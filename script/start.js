@@ -69,12 +69,28 @@ if (reduceMotion === false) {
     updatePaging();
     if (ScrollTrigger.isTouch === 1) {
       ScrollTrigger.refresh(true);
+    } else if (screensFit() === false) {
+      ScrollTrigger.refresh(true);
+      if (resizing) {
+        keepScreen();
+      }
     }
   }).observe(smoothContent);
   const startScreen = document.getElementById(location.hash.slice(1));
   if (startScreen !== null) {
+    ScrollTrigger.clearScrollMemory('manual');
     smoother.scrollTo(startScreen, false);
     screenIndex = Math.max([...screens].indexOf(startScreen), 0);
+    if (ScrollTrigger.isTouch !== 1) {
+      heldScreen = screens[screenIndex];
+      resizing = true;
+      smoother.smooth(0.01);
+      holdUntil = performance.now() + 4000;
+      resizeTimer = setTimeout(endResize, 4000);
+      for (const kind of ['wheel', 'pointerdown', 'keydown']) {
+        window.addEventListener(kind, endHold, { once: true, capture: true, passive: true });
+      }
+    }
   }
   ScrollTrigger.addEventListener('refresh', keepScreen);
 }
@@ -88,12 +104,23 @@ function keepScreen() {
   updateCurrentLink();
   updatePaging();
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(endResize, 500);
+  resizeTimer = setTimeout(endResize, Math.max(500, holdUntil - performance.now()));
+}
+
+function endHold() {
+  if (performance.now() < holdUntil) {
+    holdUntil = 0;
+    endResize();
+  }
 }
 
 function endResize() {
   if (document.fullscreenElement === null) {
     resizing = false;
+    if (ScrollTrigger.isTouch !== 1 && smoother.smooth() < 1) {
+      smoother.smooth(1);
+    }
+    updateCurrentLink();
   }
 }
 

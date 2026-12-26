@@ -8,12 +8,7 @@ function scrollToScreen(screen) {
     return;
   }
   finishScreen();
-  let position = 'top top';
-  if (screen === bsSection && (pager === null || pager.isEnabled === false)) {
-    position = 'top ' + headerSpace;
-  }
-  smoother.scrollTo(screen, false, position);
-
+  smoother.scrollTo(screen, false, 'top top');
 }
 
 for (const link of document.querySelectorAll('a[href^="#"]')) {
@@ -40,8 +35,7 @@ for (const link of document.querySelectorAll('a[href^="#"]')) {
       goToScreen([...screens].indexOf(target), from);
       return;
     }
-    smoother.scrollTo(target, true, target === bsSection ? 'top ' + headerSpace : 'top top');
-
+    smoother.scrollTo(target, true, 'top top');
   });
 }
 
@@ -71,6 +65,7 @@ let screenShift = 0;
 let heldScreen = screens[0];
 let resizing = false;
 let resizeTimer = null;
+let holdUntil = 0;
 let pageWidth = window.innerWidth;
 let screenDone = null;
 let settleTween = null;
@@ -87,9 +82,6 @@ const setVeilY = gsap.quickSetter(screenVeil, 'y', 'px');
 const arrivals = {};
 
 function landingOf(screen) {
-  if (screen === bsSection && screen.classList.contains('is-open')) {
-    return screen.offsetTop - parseFloat(headerSpace);
-  }
   return screen.offsetTop;
 }
 
@@ -375,7 +367,7 @@ function updatePaging() {
   if (pager === null) {
     return;
   }
-  const busy = viewer.open || openInView(skillsScreen) || openInView(bsSection) || openInView(storyScreen);
+  const busy = viewer.open || openInView(skillsScreen) || openInView(storyScreen);
   let fits = true;
   for (const screen of screens) {
     if (screen.classList.contains('is-open') === false && screen.offsetHeight > window.innerHeight + 1) {
@@ -393,7 +385,7 @@ function updatePaging() {
   }
 }
 
-// Khi một mục con đang mở (Skills, Black Shores), pager tắt để phần đó cuộn được bên trong.
+// Khi một mục con đang mở (Skills), pager tắt để phần đó cuộn được bên trong.
 // Các hàm dưới đây lo phần mép: cuộn tới mép trên hay mép dưới thì dừng lại,
 // cú lướt tiếp theo mới chuyển sang phần khác, bằng cùng hiệu ứng đường chân trời.
 // Story đang đọc có cách rời riêng (leaveStory), nên không đi qua đây.

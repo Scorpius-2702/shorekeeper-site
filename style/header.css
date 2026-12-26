@@ -21,9 +21,12 @@ header[data-screen="home"] {
   --ground: 0 0 0;
 }
 
-header[data-screen="story"],
-header[data-screen="black-shores"] {
+header[data-screen="story"] {
   --ground: 13 18 28;
+}
+
+header[data-screen="black-shores"] {
+  --ground: 3 6 15;
 }
 
 header[data-screen="end"] {
@@ -163,13 +166,9 @@ nav a[aria-current] {
   }
 
   header[data-screen="black-shores"]:not(.is-loose)::before {
-    background-image: linear-gradient(to bottom, rgb(13 18 28 / 0.7), transparent calc(100% - 1.5rem));
+    background-image: linear-gradient(to bottom, rgb(var(--ground) / 0.7), transparent calc(100% - 1.5rem));
     opacity: 1;
     transition: opacity var(--duration-2);
-  }
-
-  body:has(.black-shores.is-open) header[data-screen="black-shores"]:not(.is-loose)::before {
-    background-image: linear-gradient(to bottom, rgb(13 18 28) calc(100% - 1.5rem), transparent);
   }
 }
 

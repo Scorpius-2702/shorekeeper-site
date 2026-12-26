@@ -222,11 +222,7 @@ document.addEventListener('keydown', (event) => {
     hideTip();
   } else if (openInView(skillsScreen)) {
     closeSkill();
-  } else if (readerTape !== null){
-    closeReader(true);
-  } else if (hudTape !== null) {
-    hideHud();
   } else {
-    closeSector();
+    stepBack();
   }
 });

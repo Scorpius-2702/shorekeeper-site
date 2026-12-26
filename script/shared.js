@@ -10,15 +10,6 @@ const narrowScreen = window.matchMedia('(max-width: 1000px)');
 const phoneScreen = window.matchMedia('(max-width: 600px)');
 
 const screens = document.querySelectorAll('.screen');
-for (let i = 0; i < screens.length; i++) {
-  const heading = screens[i].querySelector('h2');
-  if (heading !== null && screens[i].id === 'black-shores') {
-    const label = document.createElement('p');
-    label.className = 'screen-num';
-    label.textContent = `${twoDigits(i + 1)} / ${twoDigits(screens.length)}`;
-    heading.before(label);
-  }
-}
 
 function whenIdle(callback) {
   if ('requestIdleCallback' in window) {
