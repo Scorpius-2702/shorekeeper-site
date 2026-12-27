@@ -37,14 +37,16 @@ function buildLake(canvas) {
   };
   const mirrorPaint = make(
     `
-    uniform vec4 rect;
+    uniform vec4 near;
+    uniform vec4 far;
     uniform vec2 water;
     out vec2 uv;
     void main() {
       vec2 p = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1));
       uv = vec2(p.x, 1.0 - p.y);
-      vec2 at = (rect.xy + p * rect.zw) / water;
-      gl_Position = vec4(at.x * 2.0 - 1.0, 1.0 - at.y * 2.0, 0.0, 1.0);
+      vec4 edge = mix(near, far, p.x);
+      vec2 at = vec2(edge.x, edge.y + p.y * edge.z) / water;
+      gl_Position = vec4(vec2(at.x * 2.0 - 1.0, 1.0 - at.y * 2.0) * edge.w, 0.0, edge.w);
     }`,
     `
     in vec2 uv;
@@ -238,11 +240,13 @@ function drawLake(lake, echoes, time, step) {
   gl.uniform1i(mirrorPaint.at('art'), 0);
   gl.uniform2f(mirrorPaint.at('water'), lake.width, lake.height);
   for (const echo of echoes) {
-    if (echo.x > lake.width || echo.x + echo.width < 0) {
+    const far = echo.far ?? { x: echo.x + echo.width, base: echo.base, height: echo.height, w: 1 };
+    if (echo.x > lake.width || far.x < 0) {
       continue;
     }
     gl.bindTexture(gl.TEXTURE_2D, echo.texture);
-    gl.uniform4f(mirrorPaint.at('rect'), echo.x, echo.base - lake.shore, echo.width, echo.height);
+    gl.uniform4f(mirrorPaint.at('near'), echo.x, echo.base - lake.shore, echo.height, echo.w ?? 1);
+    gl.uniform4f(mirrorPaint.at('far'), far.x, far.base - lake.shore, far.height, far.w);
     gl.uniform1f(mirrorPaint.at('light'), echo.light);
     gl.uniform1f(mirrorPaint.at('reach'), echo.reach);
     gl.uniform1i(mirrorPaint.at('words'), echo.words ? 1 : 0);

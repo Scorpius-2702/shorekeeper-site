@@ -101,18 +101,20 @@ function measureStrip() {
   const high = Math.max(40, strip.base - (strip.tall ? 134 : 96));
   const wide = strip.width * (strip.tall ? 0.84 : 0.54);
   for (const picture of pictures.values()) {
-    picture.height = Math.min(high, wide / picture.ratio);
+    picture.height = Math.min(high, wide / picture.ratio) * (strip.tall && picture.folds !== null ? 0.9 : 1);
     picture.width = picture.height * picture.ratio;
     picture.row.style.width = picture.width + 'px';
     picture.row.style.height = picture.height + 'px';
+    layBook(picture);
   }
 }
 
 function centerOf(picture) {
   if (strip.tall && picture.width > strip.width * 0.7) {
-    return strip.width * 0.054 + picture.width / 2;
+    const edge = strip.width * 0.054 + picture.width / 2;
+    return picture.foldLeft > 0 ? strip.width - edge : edge;
   }
-  return strip.center;
+  return strip.center + (picture.foldLeft - picture.foldRight) * (strip.tall ? 0.42 : 0.5);
 }
 
 function placeAround(chosen) {
@@ -123,7 +125,7 @@ function placeAround(chosen) {
   spots[chosen] = { x: centerOf(first), scale: 1 };
   for (const way of [-1, 1]) {
     let { x, scale } = spots[chosen];
-    let { width } = first;
+    let last = first;
     for (let step = 1; step <= reach; step++) {
       const place = chosen + way * step;
       if (isRing() === false && place !== wrapPlace(place)) {
@@ -131,9 +133,10 @@ function placeAround(chosen) {
       }
       const picture = pictures.get(groupRows[wrapPlace(place)]);
       const next = 1 / (1 + (strip.tall ? 1.9 : 1.5) * step);
-      x += way * ((width * scale + picture.width * next) / 2 + gap * (scale + next));
+      const folds = way > 0 ? last.foldRight * scale + picture.foldLeft * next : last.foldLeft * scale + picture.foldRight * next;
+      x += way * ((last.width * scale + picture.width * next) / 2 + gap * (scale + next) + folds);
       scale = next;
-      width = picture.width;
+      last = picture;
       spots[wrapPlace(place)] = { x, scale };
     }
   }
@@ -183,7 +186,7 @@ function footOf(left, base) {
 function aimStrip(picture) {
   const left = centerOf(picture) - picture.width / 2;
   return {
-    foot: footOf(left, strip.base),
+    foot: footOf(left - (strip.tall ? 0 : picture.foldLeft), strip.base),
     perch: { x: left + picture.width - 8, y: strip.base - picture.height - 10 }
   };
 }
@@ -335,15 +338,17 @@ function paintStrip(step = 0) {
     .map((row) => pictures.get(row))
     .filter((picture) => picture.texture !== null && picture.light > 0.004)
     .sort((a, b) => b.far - a.far)
-    .map((picture) => ({
-      texture: picture.texture,
-      x: picture.x,
-      base: picture.base,
-      width: picture.width * picture.scale,
-      height: picture.height * picture.scale,
-      light: 0.62 * Math.max(0.2, 1 - picture.far * 0.62) * picture.light * picture.shade,
-      reach: 0.86
-    }));
+    .flatMap((picture) =>
+      bookEchoes(picture, {
+        texture: picture.texture,
+        x: picture.x,
+        base: picture.base,
+        width: picture.width * picture.scale,
+        height: picture.height * picture.scale,
+        light: 0.62 * Math.max(0.2, 1 - picture.far * 0.62) * picture.light * picture.shade,
+        reach: 0.86
+      })
+    );
   if (strip.echo !== null && strip.waiting === false) {
     echoes.push({ ...strip.echo, light: 0.5 * strip.light });
   }
@@ -361,7 +366,7 @@ function wakeStrip() {
 
 function trailStrip(step) {
   const near = pictures.get(groupRows[wrapPlace(Math.round(strip.place))]);
-  const foot = footOf(near.x, near.base);
+  const foot = footOf(near.x - (strip.tall ? 0 : near.foldLeft * near.scale), near.base);
   if (reduceMotion) {
     Object.assign(lakeStar, foot);
     strip.x = near.x + near.width * near.scale - 8;
@@ -399,7 +404,7 @@ function tickStrip(now) {
 function fitTitle(text) {
   const { tall, width, height } = strip;
   const left = parseFloat(getComputedStyle(slideInfo).left);
-  const room = tall ? width - left * 2 : Math.max(260, strip.center - strip.chosen.width / 2 - left - 46);
+  const room = tall ? width - left * 2 : Math.max(260, centerOf(strip.chosen) - strip.chosen.width / 2 - strip.chosen.foldLeft - left - 46);
   const big = tall ? width * 0.1 : Math.min(height * 0.066, width * 0.034);
   const small = tall ? width * 0.072 : Math.min(height * 0.0495, width * 0.0235);
   const wide = (words) => titlePen.measureText(words).width / 100;
@@ -581,7 +586,8 @@ function markSlide(row) {
     setCurrent(tab, tab.dataset.group === group);
   }
   gallery.dataset.group = group;
-  slideSource.textContent = rowSource(row);
+  const pages = isBook(row) ? rowPages(row).length + ' pages' : '';
+  slideSource.textContent = [pages, rowSource(row)].filter((words) => words !== '').join(' · ');
   openLabel.textContent = openLabels[group];
   openButton.hidden = rowReady(row) === false;
   postLink.hidden = group !== 'comic' || Boolean(row.dataset.link) === false;
@@ -806,6 +812,7 @@ function raiseLake() {
   buildLake(lakeCanvas).then((lake) =>
     whenStill(() => {
       slideLake = lake;
+      dressBooks();
       if (lake === null) {
         return;
       }
@@ -898,9 +905,15 @@ function setupGallery() {
       rise: 1,
       shade: 0,
       texture: null,
-      dressed: false
+      dressed: false,
+      folds: null,
+      foldLeft: 0,
+      foldRight: 0,
+      breath: 0,
+      breathGoal: 0
     };
     pictures.set(row, picture);
+    foldBook(picture);
     row.style.visibility = 'hidden';
     if (image.complete && image.naturalWidth === 0) {
       missPicture(picture);
@@ -947,7 +960,7 @@ galleryList.addEventListener('click', (event) => {
   settleGroup();
   const index = groupRows.indexOf(row);
   if (index === currentSlide) {
-    openViewer(0);
+    openViewer();
   } else if (index >= 0) {
     showSlide(index);
   }
@@ -955,16 +968,18 @@ galleryList.addEventListener('click', (event) => {
 
 openButton.addEventListener('click', () => {
   settleGroup();
-  openViewer(0);
+  openViewer();
 });
 
 galleryList.addEventListener('pointerover', (event) => {
   nearRow = event.pointerType === 'mouse' ? event.target.closest('li') : null;
+  breatheBook(nearRow);
   placeNearName();
 });
 
 galleryList.addEventListener('pointerleave', () => {
   nearRow = null;
+  breatheBook(null);
   placeNearName();
 });
 

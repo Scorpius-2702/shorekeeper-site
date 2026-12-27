@@ -4,6 +4,7 @@ const storyPhoto = storyScreen.querySelector('.story-photo');
 const storyPlates = storyScreen.querySelectorAll('.story-plate');
 const storyDim = storyScreen.querySelector('.story-dim');
 const storyVeil = storyScreen.querySelector('.story-veil');
+const storyHead = storyScreen.querySelector('.story-head');
 const storyStar = storyScreen.querySelector('.story-star');
 const storyRead = storyScreen.querySelector('.story-read');
 const storyBar = storyScreen.querySelector('.story-bar');
@@ -289,6 +290,7 @@ function nearChapter(part, index) {
   for (let i = 0; i < items.length; i++) {
     items[i].classList.toggle('is-near', i === index);
   }
+  placeTabStar();
   const chapter = storyParts[part].chapters[index];
   if (chapter === storyParts[part].near) {
     return;
@@ -577,8 +579,16 @@ function goToChapter(index) {
 }
 
 function placeTabStar() {
-  const tab = storyScreen.querySelector('.story-tab[aria-current]');
-  storyStar.style.transform = `translateX(${tab.offsetLeft + tab.offsetWidth / 2}px)`;
+  const panel = storyScreen.querySelector('.story-panel:not([hidden])');
+  const words = panel.querySelector('.is-near .toc-title, .story-about span:last-child') ?? panel.querySelector('.story-toc');
+  const size = parseFloat(getComputedStyle(words).fontSize) / 60;
+  let x = words.offsetWidth + size * 30;
+  let y = words.offsetHeight * 0.54;
+  for (let box = words; box !== storyHead; box = box.offsetParent) {
+    x += box.offsetLeft;
+    y += box.offsetTop;
+  }
+  storyStar.style.transform = `translate(${x}px, ${y}px) scale(${size})`;
 }
 
 function setStoryTab(part) {
@@ -773,6 +783,7 @@ function resetStory() {
   showPlate(0);
   storyRead.hidden = true;
   storyScreen.classList.remove('is-open');
+  layOrbit();
   updatePaging();
   ScrollTrigger.refresh();
 }
@@ -906,39 +917,36 @@ const storiesTab = storyScreen.querySelector('.story-tab[data-tab="stories"]');
 storiesTab.addEventListener('pointerenter', loadPlates, { once: true });
 storiesTab.addEventListener('focus', loadPlates, { once: true });
 
-placeTabStar();
-document.fonts.ready.then(placeTabStar);
 window.addEventListener('resize', placeTabStar);
 
 function storyWords() {
-  return storyScreen.querySelectorAll('.story-name, .story-alias, .story-tags, .story-panel:not([hidden])');
+  return storyScreen.querySelectorAll('.story-name, .story-alias, .story-tabs, .story-panel:not([hidden])');
 }
 
 arrivals.story = {
+  loose: 'top 55%',
   star: () => {
     const reading = storyPart !== 'profile' && storyRead.getBoundingClientRect().top < window.innerHeight / 2;
     return reading ? railTip : storyStar;
   },
   prepare: () => {
     gsap.set([storyStar, ...storyWords()], { opacity: 0, overwrite: true });
+    whenStill(openOrbit);
+    hideOrbit();
   },
   arrive: () => {
     gsap.set(storyStar, { opacity: 1 });
-    gsap.fromTo(storyWords(), { opacity: 0, y: '0.6rem' }, {
-      opacity: 1,
-      y: 0,
-      duration: 0.42,
-      ease: 'expo.out',
-      stagger: 0.07,
-      clearProps: 'opacity,transform'
-    });
+    gsap.to(storyWords(), { opacity: 1, duration: 0.42, ease: 'power1.out', stagger: 0.07, clearProps: 'opacity' });
+    playOrbit();
   },
   rest: () => {
     gsap.set([storyStar, ...storyWords()], { clearProps: 'opacity', overwrite: true });
+    restOrbit();
   },
   leave: () => {
     pageHeader.classList.remove('has-ground');
     gsap.set([storyStar, railTip], { opacity: 0 });
-    screenTimeline.set([storyStar, railTip], { opacity: 1 }, 0.2);
+    stopArrival();
+    screenTimeline.set([storyStar, railTip], { opacity: 1 }, 0.2).call(restOrbit, null, 0.2);
   }
 };

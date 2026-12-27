@@ -46,7 +46,6 @@ const pointers = new Map();
 let viewerLake = null;
 let viewerLakeCalled = false;
 let viewerEchoes = [];
-let viewerPage = 0;
 let gesture = null;
 let wheelLock = 0;
 
@@ -83,18 +82,26 @@ function isZoomed() {
   return zoom.image !== null && zoom.scale > zoom.fit * 1.01;
 }
 
+function zoomsFreely() {
+  return comicReader === null || comicReader.pulls;
+}
+
+function readsAlong() {
+  return comicReader !== null && (comicReader.pulls && isZoomed()) === false;
+}
+
 function readZoom() {
   const box = stageSize();
   return Math.min(maxZoom(), Math.max(zoom.fit * 2, Math.min(box.width, 960) / zoom.width));
 }
 
 function showZoom() {
-  const ready = zoom.image !== null;
+  const ready = zoom.image !== null || comicBook !== null;
   const zoomed = isZoomed();
-  zoomBox.hidden = ready === false || comicReader !== null;
+  zoomBox.hidden = ready === false || zoomsFreely() === false;
   zoomHint.hidden = ready === false;
   viewer.classList.toggle('is-zoomed', zoomed);
-  if (ready === false || comicReader !== null) {
+  if (ready === false || zoomsFreely() === false) {
     return;
   }
   zoomLevel.textContent = Math.round((zoom.scale / zoom.fit) * 100) + '%';
@@ -102,7 +109,8 @@ function showZoom() {
   zoomOut.disabled = zoomed === false;
   zoomIn.disabled = zoom.scale >= maxZoom() * 0.99;
   if (finePointer.matches) {
-    zoomHint.textContent = zoomed ? 'Drag or scroll to move · Click to fit' : 'Click or scroll to zoom';
+    const rest = comicBook === null ? 'Click or scroll to zoom' : 'Click to zoom · Scroll to turn';
+    zoomHint.textContent = zoomed ? 'Drag or scroll to move · Click to fit' : rest;
   } else {
     zoomHint.textContent = zoomed ? 'Drag to move · Tap to fit' : 'Tap or pinch to zoom';
   }
@@ -126,8 +134,12 @@ function placeImage(animate) {
   } else {
     zoom.y = Math.min(0, Math.max(box.height - height, zoom.y));
   }
-  image.style.transition = animate && reduceMotion === false ? 'transform 0.32s cubic-bezier(0.2, 0, 0, 1)' : 'none';
-  image.style.transform = 'translate(' + zoom.x + 'px, ' + zoom.y + 'px) scale(' + zoom.scale + ')';
+  if (comicBook !== null) {
+    comicBook.follow(animate);
+  } else {
+    image.style.transition = animate && reduceMotion === false ? 'transform 0.32s cubic-bezier(0.2, 0, 0, 1)' : 'none';
+    image.style.transform = 'translate(' + zoom.x + 'px, ' + zoom.y + 'px) scale(' + zoom.scale + ')';
+  }
   showZoom();
 }
 
@@ -218,14 +230,11 @@ function showImage(file, alt, small) {
   image.src = file;
 }
 
-function preloadPage(row, page) {
-  const pages = rowPages(row);
-  if (page >= 0 && page < pages.length) {
-    new Image().src = pages[page];
-  }
-}
-
 function measureViewerLake() {
+  if (comicBook !== null) {
+    comicBook.lake();
+    return;
+  }
   const { left, width } = zoom.frame;
   const box = stageSize();
   const tall = tallWindow.matches;
@@ -277,7 +286,7 @@ function callViewerLake() {
   });
 }
 
-function fillViewer() {
+function fillViewer(fromEnd = false) {
   stopComic();
   const row = groupRows[currentSlide];
   const group = row.dataset.group;
@@ -286,16 +295,13 @@ function fillViewer() {
   viewer.dataset.group = group;
   pointers.clear();
   gesture = null;
-  if (group === 'comic') {
-    const pages = rowPages(row);
-    viewerPage = Math.min(Math.max(viewerPage, 0), pages.length - 1);
-    showImage(pages[viewerPage], title + ', page ' + (viewerPage + 1), viewerPage === 0 ? strip.chosen.image.currentSrc : '');
-    preloadPage(row, viewerPage + 1);
-    viewerPageCount.textContent = 'Page ' + (viewerPage + 1) + ' / ' + pages.length;
-    viewerPageCount.hidden = pages.length < 2;
+  viewerPageCount.hidden = true;
+  if (isBook(row)) {
+    openBook(row, fromEnd ? rowPages(row).length - 1 : 0);
+  } else if (group === 'comic') {
+    showImage(rowPages(row)[0], title, strip.chosen.image.currentSrc);
   } else if (group === 'art') {
     showImage(row.dataset.full, strip.chosen.image.alt || title, strip.chosen.image.currentSrc);
-    viewerPageCount.hidden = true;
   } else {
     const frame = document.createElement('iframe');
     frame.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(row.dataset.youtube) + '?autoplay=1&rel=0';
@@ -306,9 +312,8 @@ function fillViewer() {
     frame.style.backgroundImage = poster;
     standStill(frame, 16 / 9);
     checkTrailer(frame, row.dataset.youtube, poster);
-    viewerPageCount.hidden = true;
   }
-  const many = ready.length > 1 || (group === 'comic' && rowPages(row).length > 1);
+  const many = ready.length > 1 || isBook(row);
   viewerTitle.textContent = title;
   viewerSource.textContent = rowSource(row);
   viewerPost.hidden = group !== 'comic' || Boolean(row.dataset.link) === false;
@@ -320,11 +325,10 @@ function fillViewer() {
   measureViewerLake();
 }
 
-function openViewer(page = 0) {
+function openViewer() {
   if (viewer.open || rowReady(groupRows[currentSlide]) === false) {
     return;
   }
-  viewerPage = page;
   viewer.showModal();
   fillViewer();
   callViewerLake();
@@ -339,22 +343,12 @@ function openViewer(page = 0) {
 }
 
 function stepViewer(step) {
-  const row = groupRows[currentSlide];
-  if (row.dataset.group === 'comic') {
-    const next = viewerPage + step;
-    if (next >= 0 && next < rowPages(row).length) {
-      viewerPage = next;
-      fillViewer();
-      return;
-    }
-  }
   const total = groupRows.length;
   for (let i = 1; i < total; i++) {
     const index = ((currentSlide + step * i) % total + total) % total;
     if (rowReady(groupRows[index])) {
       showSlide(index);
-      viewerPage = step < 0 ? rowPages(groupRows[index]).length - 1 : 0;
-      fillViewer();
+      fillViewer(step < 0);
       return;
     }
   }
@@ -376,7 +370,7 @@ function tapImage(point) {
 }
 
 viewerStage.addEventListener('pointerdown', (event) => {
-  if (zoom.image === null || event.button > 0) {
+  if ((zoom.image === null && comicBook === null) || event.button > 0) {
     return;
   }
   event.preventDefault();
@@ -385,7 +379,8 @@ viewerStage.addEventListener('pointerdown', (event) => {
   pointers.set(event.pointerId, point);
   if (pointers.size === 1) {
     gesture = { type: 'tap', startX: point.x, startY: point.y, lastX: point.x, lastY: point.y, time: event.timeStamp, onImage: onImage(event.target) };
-  } else if (pointers.size === 2 && comicReader === null) {
+  } else if (pointers.size === 2 && zoomsFreely()) {
+    comicReader?.drop({ x: 0, y: 0 });
     const [a, b] = Array.from(pointers.values());
     const midX = (a.x + b.x) / 2;
     const midY = (a.y + b.y) / 2;
@@ -416,11 +411,12 @@ viewerStage.addEventListener('pointermove', (event) => {
     return;
   }
   if (gesture.type === 'tap' && Math.hypot(point.x - gesture.startX, point.y - gesture.startY) > 6) {
-    gesture.type = isZoomed() && comicReader === null ? 'pan' : 'swipe';
+    gesture.type = isZoomed() && zoomsFreely() ? 'pan' : 'swipe';
     viewer.classList.toggle('is-dragging', gesture.type === 'pan' || comicReader?.steps === false);
   }
   if (gesture.type === 'swipe' && comicReader !== null) {
-    comicReader.drag(point.y - gesture.lastY, event.timeStamp);
+    const step = { x: point.x - gesture.lastX, y: point.y - gesture.lastY };
+    comicReader.drag(step, event.timeStamp, { x: point.x - gesture.startX, y: point.y - gesture.startY });
   }
   if (gesture.type === 'pan') {
     zoom.x += point.x - gesture.lastX;
@@ -457,6 +453,7 @@ function endPointer(event) {
   gesture = null;
   viewer.classList.remove('is-dragging');
   if (event.type === 'pointercancel') {
+    comicReader?.drop({ x: 0, y: 0 });
     return;
   }
   if (done.type === 'tap' && event.timeStamp - done.time < 500) {
@@ -468,12 +465,11 @@ function endPointer(event) {
       viewer.close();
     }
   } else if (done.type === 'swipe') {
-    const dx = point.x - done.startX;
-    const dy = point.y - done.startY;
-    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) {
-      turnViewer(dx < 0 ? 1 : -1);
+    const moved = { x: point.x - done.startX, y: point.y - done.startY };
+    if (comicReader?.pulls !== true && Math.abs(moved.x) > 60 && Math.abs(moved.x) > Math.abs(moved.y)) {
+      turnViewer(moved.x < 0 ? 1 : -1);
     } else {
-      comicReader?.drop(dy);
+      comicReader?.drop(moved);
     }
   }
 }
@@ -482,7 +478,7 @@ viewerStage.addEventListener('pointerup', endPointer);
 viewerStage.addEventListener('pointercancel', endPointer);
 
 viewerStage.addEventListener('wheel', (event) => {
-  if (zoom.image === null || comicReader !== null) {
+  if (zoom.image === null || zoomsFreely() === false || (readsAlong() && event.ctrlKey === false)) {
     return;
   }
   event.preventDefault();
@@ -528,7 +524,9 @@ window.addEventListener('resize', () => {
   if (viewer.open === false) {
     return;
   }
-  if (zoom.image === null) {
+  if (comicBook !== null) {
+    comicBook.size();
+  } else if (zoom.image === null) {
     standStill(viewerStage.firstElementChild, zoom.ratio);
   } else {
     fitImage(comicReader === null);
@@ -553,14 +551,14 @@ viewerClose.addEventListener('click', () => {
 });
 
 viewer.addEventListener('click', (event) => {
-  if (event.target === viewer || (event.target === viewerStage && zoom.image === null)) {
+  if (event.target === viewer || (event.target === viewerStage && zoom.image === null && comicBook === null)) {
     viewer.close();
   }
 });
 
 viewer.addEventListener('keydown', (event) => {
   const box = stageSize();
-  if (comicReader !== null && keyComic(event)) {
+  if (readsAlong() && keyComic(event)) {
     event.preventDefault();
     event.stopPropagation();
   } else if (event.key === 'Escape') {
@@ -573,7 +571,7 @@ viewer.addEventListener('keydown', (event) => {
     turnViewer(-1);
   } else if (event.key === 'ArrowRight') {
     turnViewer(1);
-  } else if (comicReader !== null) {
+  } else if (zoomsFreely() === false) {
     return;
   } else if ((event.key === 'ArrowDown' || event.key === 'ArrowUp' || (event.key === ' ' && event.target.closest('button, a') === null)) && isZoomed()) {
     event.preventDefault();
@@ -595,7 +593,7 @@ viewer.addEventListener('close', () => {
   zoom.image = null;
   pointers.clear();
   gesture = null;
-  viewer.classList.remove('is-zoomed', 'is-dragging');
+  viewer.classList.remove('is-zoomed', 'is-dragging', 'is-risen');
   if (smoother !== null) {
     smoother.paused(false);
   } else {

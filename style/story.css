@@ -1,7 +1,6 @@
 /* Story: pictures on the left */
 .story {
   --read-x: 45vw;
-  --sky-strip: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='150' height='60' fill='%23fff'><circle cx='9' cy='7' r='.9'/><circle cx='22' cy='15' r='.5' opacity='.7'/><circle cx='31' cy='5' r='.6' opacity='.8'/><circle cx='47' cy='11' r='1.1'/><circle cx='58' cy='17' r='.5' opacity='.7'/><circle cx='69' cy='4' r='.7' opacity='.8'/><circle cx='84' cy='13' r='.9'/><circle cx='101' cy='7' r='.5' opacity='.7'/><circle cx='113' cy='16' r='.8'/><circle cx='129' cy='6' r='1'/><circle cx='142' cy='12' r='.5' opacity='.7'/><circle cx='14' cy='27' r='.6' opacity='.8'/><circle cx='36' cy='24' r='.9'/><circle cx='62' cy='30' r='.7' opacity='.8'/><circle cx='78' cy='23' r='.5' opacity='.7'/><circle cx='96' cy='28' r='1'/><circle cx='121' cy='25' r='.6' opacity='.8'/><circle cx='138' cy='31' r='.9'/><circle cx='7' cy='42' r='.8'/><circle cx='26' cy='47' r='.5' opacity='.7'/><circle cx='44' cy='40' r='.7' opacity='.8'/><circle cx='55' cy='52' r='1'/><circle cx='74' cy='44' r='.6' opacity='.7'/><circle cx='90' cy='51' r='.9'/><circle cx='108' cy='41' r='.6' opacity='.8'/><circle cx='126' cy='49' r='.8'/><circle cx='146' cy='43' r='.6' opacity='.7'/></svg>");
   position: relative;
 }
 
@@ -14,6 +13,11 @@
   overflow: hidden;
   pointer-events: none;
   mask-image: linear-gradient(90deg, #000 58%, rgb(0 0 0 / 0.62) 78%, rgb(0 0 0 / 0.18) 92%, transparent);
+}
+
+/* A finger drawn sideways over her carries the light; up and down still scrolls the page */
+.story > div:first-child {
+  touch-action: pan-y pinch-zoom;
 }
 
 .story-art:has(.is-on.no-picture) {
@@ -88,6 +92,23 @@
   will-change: opacity;
 }
 
+/* Story: her light, circling her. The canvas lays night and lamplight over the painting,
+   then draws the orbit, five stars and the satellite */
+.story-orbit {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  width: 100%;
+  height: max(100vh, 37.95rem);
+  pointer-events: none;
+}
+
+.story-orbit,
+.story-tags {
+  transition: opacity var(--duration-4);
+}
+
 /* Story: her name and the three tabs */
 .story-tab,
 .story-toc-item,
@@ -109,24 +130,25 @@
   position: relative;
   z-index: 1;
   display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
   grid-template-columns: minmax(0, 1fr);
-  align-content: center;
-  min-height: 100vh;
+  height: max(100vh, 37.95rem);
   margin-left: 51.5vw;
-  padding: 5.4rem var(--space-side) 1.6rem 0;
+  padding: max(5rem, 13vh) var(--space-side) max(0.9rem, 2.6vh) 0;
 }
 
 .story-name {
   margin: 0 0 0 -0.03em;
   font-family: var(--font-voice);
-  font-size: clamp(2.6rem, min(4.35vw, 8.4vh), 6rem);
+  font-size: min(5.35vw, 11.4vh);
   font-weight: 400;
-  line-height: 1.05;
+  line-height: 1;
+  white-space: nowrap;
   color: var(--veil);
 }
 
 .story-alias {
-  margin: 0.45rem 0 0;
+  margin: 0.4rem 0 0;
   font-family: var(--font-voice);
   font-size: max(1.32rem, 2.5vh);
   font-style: italic;
@@ -134,23 +156,36 @@
   color: #c6d8ec;
 }
 
+/* Each sign stands by its own thing in the sky: laySigns() in story-orbit.js places them */
 .story-tags {
-  display: flex;
-  gap: 1.5rem;
-  margin: 0.55rem 0 0;
-  font-size: max(1rem, 1.6vh);
-  color: var(--mist);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-voice);
+  font-size: clamp(1.15rem, min(3vh, 1.7vw), 1.9rem);
+  font-style: italic;
+  line-height: 1.12;
+  color: #dbe9fb;
+}
+
+.story-tags li {
+  position: absolute;
+  width: max-content;
+  translate: -50% 0;
 }
 
 .story-tabs {
   position: relative;
+  z-index: 1;
+  grid-row: 4;
   display: flex;
-  gap: 2.1rem;
-  margin: min(3.6vh, 2.6rem) 0 0;
+  justify-content: flex-end;
+  gap: 2rem;
   font-size: max(1.08rem, 1.75vh);
 }
 
 .story-tab {
+  position: relative;
   min-height: 2.6rem;
   opacity: 0.64;
   transition: opacity 0.15s;
@@ -160,13 +195,37 @@
   opacity: 1;
 }
 
+/* The open tab is a lit key; the gold star stays where she speaks to Rover */
+.story-tab::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0.3rem;
+  left: 0;
+  height: 6px;
+  background:
+    linear-gradient(90deg, #aeb9ff, #eceeff) 0 0 / 100% 2px no-repeat,
+    linear-gradient(90deg, transparent 22%, #8fa8ff 22%) 0 100% / 100% 1.5px no-repeat;
+  opacity: 0;
+  transition: opacity var(--duration-3);
+}
+
+.story-tab[aria-current]::after {
+  opacity: 0.9;
+}
+
+.story-tab:focus-visible::after {
+  opacity: 0;
+}
+
+/* One star for the whole screen: after "you" in the profile, after the chapter being pointed at in the lists */
 .story-star {
   position: absolute;
-  left: 0;
-  bottom: calc(0.57rem - 1.25em);
-  width: 12px;
-  height: 18px;
-  margin-left: -6px;
+  top: -18px;
+  left: -12px;
+  z-index: 1;
+  width: 24px;
+  height: 36px;
   pointer-events: none;
   transition: transform 0.5s var(--out);
 }
@@ -174,7 +233,7 @@
 .story-star::before {
   content: "";
   position: absolute;
-  inset: -9px -12px;
+  inset: -20px -26px;
   background-image: radial-gradient(closest-side, rgb(255 226 160 / 0.42), rgb(212 176 106 / 0.12) 42%, transparent 80%);
 }
 
@@ -189,9 +248,9 @@
 }
 
 .story-panel {
-  grid-row: 5;
+  grid-row: 3;
   grid-column: 1;
-  margin-top: min(4.2vh, 3rem);
+  padding-top: max(1.6rem, 4.4vh);
   animation: story-in 0.42s var(--out);
 }
 
@@ -201,6 +260,17 @@
   animation: none;
 }
 
+#panel-profile {
+  position: absolute;
+  inset: 0;
+  grid-area: auto;
+  padding: 0;
+}
+
+.story:has(#panel-profile[hidden]) :is(.story-orbit, .story-tags) {
+  opacity: 0;
+}
+
 @keyframes story-in {
   from {
     opacity: 0;
@@ -208,40 +278,78 @@
   }
 }
 
+/* Her three facts lie inside the orbit, her words under it: both heights follow the curve */
 .story-facts {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 15rem));
-  gap: min(2.1vh, 1.4rem) 2rem;
+  position: absolute;
+  top: var(--facts-y, 30vh);
+  left: 0.3rem;
   margin: 0;
 }
 
+.story-facts div {
+  display: flex;
+  align-items: baseline;
+  gap: 0 0.8rem;
+  white-space: nowrap;
+}
+
+.story-facts div:nth-child(1) {
+  margin-left: 3.6vw;
+}
+
+.story-facts div:nth-child(2) {
+  margin-left: 1.8vw;
+}
+
 .story-facts dt {
-  font-size: max(0.95rem, 1.5vh);
-  line-height: 1.35;
+  font-size: max(0.92rem, 1.5vh);
+  line-height: 1.3;
   color: var(--mist);
 }
 
 .story-facts dd {
+  order: -1;
   margin: 0;
-  font-size: max(1.1rem, 1.75vh);
-  line-height: 1.4;
-}
-
-.story-quote {
-  max-width: 23em;
-  margin: min(4vh, 2.8rem) 0 0;
   font-family: var(--font-voice);
-  font-size: clamp(1.5rem, 3.55vh, 2.6rem);
-  line-height: 1.28;
-  text-wrap: balance;
+  font-size: clamp(0.95rem, min(2.9vh, 1.62vw), 1.8rem);
+  line-height: 1.22;
 }
 
 .story-about {
-  max-width: 36rem;
-  margin: min(2.2vh, 1.5rem) 0 0;
-  font-size: max(1.04rem, 1.68vh);
-  line-height: 1.62;
-  color: #c0cadb;
+  position: absolute;
+  top: var(--about-y, 50vh);
+  right: var(--space-side);
+  left: 7.4vw;
+  margin: 0;
+  font-size: clamp(0.88rem, min(2.5vh, 1.22vw), 1.5rem);
+  line-height: 1.58;
+  text-wrap: pretty;
+  color: #b4c0d3;
+}
+
+/* Her last words grow until they reach you */
+.story-about span {
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  font-family: var(--font-voice);
+  line-height: 1.2;
+}
+
+.story-about span:nth-child(1) {
+  margin-top: 0.22em;
+  font-size: 1.4em;
+  color: #c9d8ec;
+}
+
+.story-about span:nth-child(2) {
+  font-size: min(1.86em, 2.3vw);
+  color: #dbe6f6;
+}
+
+.story-about span:nth-child(3) {
+  font-size: min(2.5em, 3.2vw, 5.9vh);
+  color: #f4f8ff;
 }
 
 .story-toc {
@@ -810,33 +918,15 @@
   color: var(--mist);
 }
 
-/* What was struck out of the record: a strip of night sky cut from her cape */
 .redact {
   display: inline-block;
   line-height: 1;
   vertical-align: -0.1em;
   color: transparent;
-  background:
-    linear-gradient(to top, rgb(196 210 255 / 0.75) 1px, transparent 1px),
-    var(--sky-strip) 0 0 / 150px 60px,
-    linear-gradient(100deg, #1d3f94, #0f2562 45%, #18367f);
+  background-color: var(--veil);
   transform: scaleX(0);
   transform-origin: left;
   transition: transform 0.5s var(--ease-standard) 0.45s;
-}
-
-.redact:nth-of-type(2n) {
-  background-position:
-    0 0,
-    -52px -17px,
-    0 0;
-}
-
-.redact:nth-of-type(3n) {
-  background-position:
-    0 0,
-    -97px -33px,
-    0 0;
 }
 
 .story-blackout .redact {
@@ -878,45 +968,6 @@
   }
 }
 
-/* Story: small windows that still turn screen by screen */
-@media (min-width: 1001px) and (max-width: 1439px), (min-width: 1001px) and (max-height: 725px) {
-  .story-head {
-    padding-top: 4.6rem;
-    padding-bottom: 1rem;
-  }
-
-  .story-tabs {
-    margin-top: 0.7rem;
-  }
-
-  .story-panel {
-    margin-top: 1rem;
-  }
-
-  .story-facts {
-    gap: 0.4rem 1.6rem;
-  }
-
-  .story-quote {
-    margin-top: 1rem;
-    font-size: 1.36rem;
-  }
-
-  .story-about {
-    margin-top: 0.8rem;
-    font-size: 0.98rem;
-    line-height: 1.5;
-  }
-}
-
-/* Story: windows too low for page turns keep the header ground on, so her name starts below it */
-@media (min-width: 1001px) and (max-height: 667px) {
-  .story-head {
-    padding-top: 5.3rem;
-    padding-bottom: 0.6rem;
-  }
-}
-
 @media (min-width: 1001px) and (max-width: 1200px) {
   .story-bar-where {
     display: none;
@@ -929,7 +980,7 @@
     position: relative;
     width: 100%;
     height: max(66svh, 64vw);
-    mask-image: linear-gradient(#000 56%, rgb(0 0 0 / 0.5) 82%, transparent);
+    mask-image: linear-gradient(#000 44%, rgb(0 0 0 / 0.5) 60%, rgb(0 0 0 / 0.1) 76%, transparent 92%);
   }
 
   .story-photo {
@@ -949,28 +1000,44 @@
     display: none;
   }
 
+  /* Upright, the orbit stands around her and the signs hang under it, above her name */
+  .story-orbit {
+    height: calc(max(66svh, 64vw) + 3rem);
+  }
+
+  .story-art {
+    touch-action: pan-y pinch-zoom;
+  }
+
+  .story:has(#panel-profile[hidden]) :is(.story-orbit, .story-tags) {
+    opacity: 1;
+  }
+
   .story-head {
-    min-height: 0;
-    margin: -6.4rem 0 0;
+    display: block;
+    height: auto;
+    margin: 1.2rem 0 0;
     padding: 0 5.4vw 2rem;
   }
 
   .story-name {
-    font-size: min(11.6vw, 4.4rem);
+    font-size: min(12.1vw, 5rem);
   }
 
   .story-tags {
-    flex-wrap: wrap;
-    gap: 0.2rem 1.2rem;
+    font-size: clamp(1rem, 4.9vw, 1.9rem);
   }
 
   .story-tabs {
+    justify-content: flex-start;
     gap: 1.8rem;
-    margin-top: 1.5rem;
+    margin-top: 1.2rem;
   }
 
-  .story-panel {
-    margin-top: 1.9rem;
+  .story-panel,
+  #panel-profile {
+    position: static;
+    padding: 1.6rem 0 0;
   }
 
   .story-panel[hidden] {
@@ -978,16 +1045,41 @@
   }
 
   .story-facts {
-    gap: 1.1rem 1rem;
+    position: static;
   }
 
-  .story-quote {
-    margin-top: 2rem;
-    font-size: min(7vw, 2rem);
+  .story-facts div:nth-child(n) {
+    flex-wrap: wrap;
+    gap: 0 0.6rem;
+    margin: 0 0 0.45rem;
+    white-space: normal;
+  }
+
+  .story-facts dt {
+    font-size: min(3.9vw, 1.15rem);
+  }
+
+  .story-facts dd {
+    font-size: min(6vw, 2rem);
   }
 
   .story-about {
-    font-size: 1.06rem;
+    position: static;
+    margin-top: 1.4rem;
+    font-size: clamp(1.06rem, 2.4vw, 1.4rem);
+  }
+
+  .story-about span:nth-child(1) {
+    margin-top: 0.4rem;
+    font-size: min(6.2vw, 2.2rem);
+  }
+
+  .story-about span:nth-child(2) {
+    font-size: min(7.4vw, 3rem);
+  }
+
+  .story-about span:nth-child(3) {
+    font-size: min(10.4vw, 4rem);
   }
 
   .story-toc-item {
@@ -1107,6 +1199,8 @@
 
   .story-plate,
   .story-star,
+  .story-orbit,
+  .story-tags,
   .arrow-line,
   .arrow-head,
   .redact {

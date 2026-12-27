@@ -1,0 +1,141 @@
+/* A comic of several pages stands on the lake as a folded score, one fold per page */
+.gallery-list li > .fold {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  background: #cdd4e0 center / 100% 100% no-repeat;
+  cursor: pointer;
+}
+
+.fold::before,
+.fold::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.fold::before {
+  inset: auto 0 -1px;
+  z-index: 1;
+  height: 2px;
+  background-color: rgb(176 224 255 / 0.6);
+}
+
+.fold::after {
+  background-color: #060d1a;
+  opacity: min(0.9, var(--tone, 0) + var(--far, 0) * 0.9);
+}
+
+/* In the viewer the score opens out along the shore. Opened from the lake, it starts
+   exactly on its cover, so only the night behind it fades in */
+.gallery-viewer.is-risen {
+  animation: none;
+  background: none;
+}
+
+.gallery-viewer.is-risen::backdrop {
+  background-color: #05080d;
+  animation: viewer-in var(--duration-2) var(--ease-decelerate);
+}
+
+.is-risen > :is(.viewer-bar, .viewer-close, .viewer-prev, .viewer-next) {
+  animation: viewer-in var(--duration-3) var(--ease-decelerate);
+}
+
+.is-book :is(.viewer-shore, .viewer-count) {
+  display: none;
+}
+
+.is-book .viewer-stage {
+  isolation: isolate;
+}
+
+.is-book .comic-shade {
+  z-index: 500;
+}
+
+.leaf {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  background: #cdd4e0 center / 100% 100% no-repeat;
+  will-change: transform;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.leaf::before,
+.leaf::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  will-change: opacity;
+}
+
+.leaf::before {
+  inset: auto 0 0;
+  z-index: 1;
+  height: 0.3%;
+  background-color: rgb(176 224 255 / 0.8);
+  opacity: var(--lip, 1);
+}
+
+.leaf::after {
+  background-color: #060d1a;
+  opacity: var(--tone, 0);
+}
+
+.leaf img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.leaf.is-lost {
+  display: grid;
+  place-content: center;
+  padding: 12%;
+  background:
+    var(--hollow) center 36% / 4rem auto no-repeat,
+    linear-gradient(#14284a, #0d1a33);
+  color: #c6d8ec;
+  font-family: var(--font-title);
+  font-style: italic;
+  font-size: 2.6rem;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.is-zoomed.is-book .leaf {
+  cursor: grab;
+}
+
+.is-dragging.is-book .leaf {
+  cursor: grabbing;
+}
+
+/* One group of keys per page, and the open page lights its group */
+.is-book .comic-keys {
+  gap: 0.8rem;
+}
+
+.page-keys {
+  display: flex;
+  gap: 1.5px;
+}
+
+.opens-left :is(.comic-keys, .page-keys) {
+  flex-direction: row-reverse;
+}
+
+.is-book .comic-key {
+  width: var(--key, 4.6rem);
+}
+
+.page-keys:not(.is-here) .comic-key {
+  opacity: 0.72;
+}

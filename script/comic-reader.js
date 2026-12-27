@@ -10,18 +10,28 @@ comicKeys.setAttribute('role', 'group');
 comicKeys.setAttribute('aria-label', 'Panels');
 viewer.append(comicKeys);
 
-function readsComic() {
-  return (
-    viewer.dataset.group === 'comic' &&
-    zoom.image !== null &&
-    finePointer.matches &&
-    narrowScreen.matches === false &&
-    tallWindow.matches === false
-  );
+function hasDesk() {
+  return finePointer.matches && narrowScreen.matches === false && tallWindow.matches === false;
 }
 
-function comicPanels() {
-  const page = (groupRows[currentSlide].dataset.panels ?? '').split('/')[viewerPage] ?? '';
+function readsComic() {
+  return viewer.dataset.group === 'comic' && zoom.image !== null && hasDesk();
+}
+
+function framePanel(corners) {
+  const across = corners.filter((number, i) => i % 2 === 0);
+  const down = corners.filter((number, i) => i % 2 === 1);
+  return {
+    corners,
+    left: Math.min(...across),
+    right: Math.max(...across),
+    top: Math.min(...down),
+    bottom: Math.max(...down)
+  };
+}
+
+function comicPanels(row, number = 0) {
+  const page = (row.dataset.panels ?? '').split('/')[number] ?? '';
   const panels = [];
   for (const words of page.split(',')) {
     const numbers = words
@@ -33,34 +43,28 @@ function comicPanels() {
     }
     const [x, y, width, height] = numbers;
     const corners = numbers.length === 4 ? [x, y, x + width, y, x + width, y + height, x, y + height] : numbers;
-    if (corners.length !== 8) {
-      continue;
+    if (corners.length === 8) {
+      panels.push(framePanel(corners));
     }
-    const across = corners.filter((number, i) => i % 2 === 0);
-    const down = corners.filter((number, i) => i % 2 === 1);
-    panels.push({
-      corners,
-      left: Math.min(...across),
-      right: Math.max(...across),
-      top: Math.min(...down),
-      bottom: Math.max(...down)
-    });
   }
   return panels;
 }
 
-function nameArrows(thing) {
-  viewerPrev.setAttribute('aria-label', 'Previous ' + thing);
-  viewerNext.setAttribute('aria-label', 'Next ' + thing);
+function nameArrows(thing, swapped = false) {
+  viewerPrev.setAttribute('aria-label', (swapped ? 'Next ' : 'Previous ') + thing);
+  viewerNext.setAttribute('aria-label', (swapped ? 'Previous ' : 'Next ') + thing);
 }
 
 function fitComic() {
+  if (comicBook !== null) {
+    return;
+  }
   if (readsComic() === false) {
     stopComic();
     return;
   }
   if (comicReader === null) {
-    const panels = comicPanels();
+    const panels = comicPanels(groupRows[currentSlide]);
     zoom.image.style.transition = 'none';
     comicReader = panels.length > 0 ? guideComic(panels) : liftComic();
     showZoom();
@@ -89,7 +93,6 @@ function stopComic() {
 
 function guideComic(panels) {
   const end = panels.length + 1;
-  const follow = viewerPage + 1 < rowPages(groupRows[currentSlide]).length ? 'page' : 'comic';
   const sheet = [0, 0, 1, 0, 1, 1, 0, 1];
   const speed = new Array(16).fill(0);
   let now = null;
@@ -218,9 +221,12 @@ function guideComic(panels) {
   const show = (next) => {
     place = next;
     lightKey(-1);
+    if (whole() && comicKeys.contains(document.activeElement)) {
+      viewerStage.focus({ preventScroll: true });
+    }
     viewer.classList.toggle('is-guided', whole() === false);
     nameArrows(whole() ? 'item' : 'panel');
-    zoomHint.textContent = place === end ? 'Scroll again for the next ' + follow : 'Click or scroll to read';
+    zoomHint.textContent = place === end ? 'Scroll again for the next comic' : 'Click or scroll to read';
     Array.from(comicKeys.children).forEach((key, i) => {
       if (i === place - 1) {
         key.setAttribute('aria-current', 'true');
@@ -273,6 +279,7 @@ function guideComic(panels) {
 
   return {
     steps: true,
+    pulls: false,
     atEnd: () => place === end,
     size: () => {
       aim(true);
@@ -296,9 +303,9 @@ function guideComic(panels) {
       }
     },
     drag: () => {},
-    drop: (dy) => {
-      if (Math.abs(dy) > 60) {
-        walk(dy < 0 ? 1 : -1);
+    drop: ({ y }) => {
+      if (Math.abs(y) > 60) {
+        walk(y < 0 ? 1 : -1);
       }
     },
     tap: (point) => {
@@ -401,6 +408,7 @@ function liftComic() {
 
   return {
     steps: false,
+    pulls: false,
     size: () => {
       const stage = stageSize();
       const share = most === 0 ? 0 : goal / most;
@@ -437,7 +445,7 @@ function liftComic() {
     },
     side: () => false,
     hover: () => {},
-    drag: (dy, stamp) => {
+    drag: ({ y: dy }, stamp) => {
       const gap = stamp - pull.time;
       pull = { speed: gap > 120 ? 0 : pull.speed * 0.6 + (dy / Math.max(1, gap)) * 400, time: stamp };
       lift(now - dy, true);
@@ -517,7 +525,7 @@ function keyComic(event) {
 viewer.addEventListener(
   'wheel',
   (event) => {
-    if (comicReader !== null) {
+    if (readsAlong() && (comicReader.pulls && event.ctrlKey) === false) {
       event.preventDefault();
       wheelComic(event);
     }

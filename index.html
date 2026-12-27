@@ -17,6 +17,7 @@
     <link rel = "stylesheet" href = "style/gallery.css">
     <link rel = "stylesheet" href = "style/viewer.css">
     <link rel = "stylesheet" href = "style/comic-reader.css">
+    <link rel = "stylesheet" href = "style/comic-book.css">
     <link rel = "stylesheet" href = "style/skills.css">
     <link rel = "stylesheet" href = "style/mechanics.css">
     <link rel = "stylesheet" href = "style/terms.css">
@@ -38,12 +39,14 @@
     <script src = "script/lake.js" defer></script>
     <script src = "script/viewer.js" defer></script>
     <script src = "script/comic-reader.js" defer></script>
+    <script src = "script/comic-book.js" defer></script>
     <script src = "script/gallery.js" defer></script>
     <script src = "script/skills.js" defer></script>
     <script src = "script/terms.js" defer></script>
     <script src = "script/mechanics.js" defer></script>
     <script src = "script/mechanics-acts.js" defer></script>
     <script src = "script/story.js" defer></script>
+    <script src = "script/story-orbit.js" defer></script>
     <script src = "script/black-shores.js" defer></script>
     <script src = "script/black-shores-sky.js" defer></script>
     <script src = "script/black-shores-figures.js" defer></script>
@@ -173,6 +176,9 @@
                 <li data-group = "comic" data-pages = "images/Our Story - 8.png" data-panels = "46.46 1.25 98.27 1.25 98.27 75.3 43.59 64.65, 1.7 1.25 46.65 1.25 45.41 28.52 1.7 28.25, 1.7 28.11 45.42 28.39 43.77 64.68 1.7 56.49, 1.7 56.35 98.25 75.16 98.25 99.85 1.7 99.85">
                     <button type = "button" class = "gallery-pick"><img src = "images/Our Story - 8.png" srcset = "images/Our%20Story%20-%208-600.webp 600w" sizes = "30vh" alt = "Christmas with you" class = "gallery-thumb" draggable="false"><span class = "item-title">Christmas with you</span></button>
                 </li>
+                <li data-group = "comic" data-pages = "images/Our Story 22-1.png, images/Our Story 22-2.png, images/Our Story 22-3.png, images/Our Story 22-4.png" data-panels = "2 0.79 96 66.37, 2 66.46 96.75 32.84 /  / 2 0.79 96 65.67, 2 66.46 96.13 32.84 / 2 0.79 96 72.4, 2 73.62 96 25.86">
+                    <button type = "button" class = "gallery-pick"><img src = "images/Our Story 22-1.png" srcset = "images/Our%20Story%2022-1-600.webp 600w" sizes = "30vh" alt = " comic" class = "gallery-thumb" draggable="false"><span class = "item-title"></span></button>
+                </li>
                 <li data-group = "ani" data-youtube = "SFw3hN5xFnc" data-date = "2025-06-21" data-full = "images/Animation 1.png" data-srcset = "images/Animation 1.png 800w, images/Animation 1.png 1300w">
                     <button type = "button" class = "gallery-pick"><img src = "images/Animation 1.png" alt = "Shorekeeper Animation Art" class = "gallery-thumb" draggable="false"><span class = "item-title">With the Tide, I remember You</span></button>
                 </li>
@@ -271,25 +277,28 @@
                     <div class = "story-dim"></div>
                 </div>
             </div>
+            <canvas class = "story-orbit" aria-hidden = "true"></canvas>
             <div class = "story-head">
                 <h2 class = "story-name">The Shorekeeper</h2>
                 <p class = "story-alias">The Second Instance</p>
-                <p class = "story-tags"><span>Spectro</span><span>Rectifier</span><span>5-Star Resonator</span></p>
+                <ul class = "story-tags">
+                    <li>Spectro</li>
+                    <li>Rectifier</li>
+                    <li>5-Star Resonator</li>
+                </ul>
                 <div class = "story-tabs">
                     <button class = "story-tab" type = "button" aria-controls = "panel-profile" aria-current = "true" data-tab = "profile">Profile</button>
                     <button class = "story-tab" type = "button" aria-controls = "panel-reports" data-tab = "reports">Reports</button>
                     <button class = "story-tab" type = "button" aria-controls = "panel-stories" data-tab = "stories">Stories</button>
-                    <span class = "story-star" aria-hidden = "true"><svg viewBox="-6.5 -9 13 19.5"><path d="M0-9C.7-2.3 1.6-1.1 6.5 0C1.6 1.1.7 2.5 0 10.5C-.7 2.5-1.6 1.1-6.5 0C-1.6-1.1-.7-2.3 0-9Z"/></svg></span>
                 </div>
+                <span class = "story-star" aria-hidden = "true"><svg viewBox="-6.5 -9 13 19.5"><path d="M0-9C.7-2.3 1.6-1.1 6.5 0C1.6 1.1.7 2.5 0 10.5C-.7 2.5-1.6 1.1-6.5 0C-1.6-1.1-.7-2.3 0-9Z"/></svg></span>
                 <div class = "story-panel" id = "panel-profile">
                     <dl class = "story-facts">
                         <div><dt>Birthday</dt><dd>27th February</dd></div>
-                        <div><dt>Birthplace</dt><dd>The Black Shores</dd></div>
-                        <div><dt>Affiliation</dt><dd>The Black Shores</dd></div>
+                        <div><dt>Birthplace, Affiliation</dt><dd>The Black Shores</dd></div>
                         <div><dt>Release Date</dt><dd>September 29th, 2024</dd></div>
                     </dl>
-                    <p class = "story-quote">“…a firm determination to connect with the world — and with you.”</p>
-                    <p class = "story-about">The Shorekeeper of the Black Shores, a mysterious divine being governing the essence of aloofness, emerges in response to your summon. Having spent eons in guardianship, the first stirrings of emotion and desire awaken within her heart, fostering a firm determination to connect with the world — and with you.</p>
+                    <p class = "story-about">The Shorekeeper of the Black Shores, a mysterious divine being governing the essence of aloofness, emerges in response to your summon. Having spent eons in guardianship, the first stirrings of emotion and desire awaken within her heart, fostering <span>a firm determination</span> <span>to connect with the world</span> <span>— and with you.</span></p>
                 </div>
                 <div class = "story-panel" id = "panel-reports" hidden>
                     <ol class = "story-toc" data-part = "reports"></ol>
