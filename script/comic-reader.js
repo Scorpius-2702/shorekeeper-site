@@ -1,14 +1,24 @@
 const comicShade = document.createElement('div');
 const comicKeys = document.createElement('div');
 const comicPace = 9.5;
-const comicWheel = { last: 0, size: 0, sum: 0, until: 0, done: false };
+const comicWheel = { last: 0, size: 0, way: 0, sum: 0, until: 0, done: false };
+const comicWays = document.createElement('span');
 let comicReader = null;
+let comicWay = localStorage.getItem('comic-way') === 'page' ? 'page' : 'panel';
 
 comicShade.className = 'comic-shade';
 comicKeys.className = 'comic-keys';
 comicKeys.setAttribute('role', 'group');
 comicKeys.setAttribute('aria-label', 'Panels');
 viewer.append(comicKeys);
+comicWays.className = 'viewer-way';
+comicWays.setAttribute('role', 'group');
+comicWays.setAttribute('aria-label', 'Read by');
+comicWays.innerHTML =
+  '<span aria-hidden="true">Read by</span>' +
+  '<button type="button" class="way-key" data-way="panel">Panel</button>' +
+  '<button type="button" class="way-key" data-way="page">Page</button>';
+viewerMeta.append(comicWays);
 
 function hasDesk() {
   return finePointer.matches && narrowScreen.matches === false && tallWindow.matches === false;
@@ -16,6 +26,80 @@ function hasDesk() {
 
 function readsComic() {
   return viewer.dataset.group === 'comic' && zoom.image !== null && hasDesk();
+}
+
+function hasPanels(row) {
+  return /\d/.test(row.dataset.panels ?? '');
+}
+
+function readsPages(row) {
+  return comicWay === 'page' || hasPanels(row) === false;
+}
+
+function showWays() {
+  comicWays.hidden = viewer.dataset.group !== 'comic' || hasDesk() === false || hasPanels(groupRows[currentSlide]) === false;
+  for (const key of comicWays.querySelectorAll('.way-key')) {
+    key.setAttribute('aria-pressed', key.dataset.way === comicWay);
+  }
+}
+
+function setWay(way) {
+  if (way === comicWay) {
+    return;
+  }
+  comicWay = way;
+  localStorage.setItem('comic-way', way);
+  showWays();
+  if (comicBook !== null) {
+    comicBook.change();
+  } else if (comicReader !== null) {
+    const from = comicReader.leave();
+    stopComic();
+    fitImage(false);
+    measureViewerLake();
+    fitComic(from);
+  }
+}
+
+function readingWidth(ratio, high) {
+  const { width } = stageSize();
+  return Math.max(gsap.utils.clamp(640, 1000, width * 0.52), Math.min(high * ratio, width - 250));
+}
+
+function panelInView(panels, top, base) {
+  const shares = panels.map((panel) => (Math.min(panel.bottom, base) - Math.max(panel.top, top)) / (panel.bottom - panel.top));
+  const first = shares.findIndex((share) => share > 0.6);
+  return first === -1 ? shares.indexOf(Math.max(...shares)) : first;
+}
+
+function starHome() {
+  return { x: parseFloat(viewerStar.style.left), y: parseFloat(viewerStar.style.top) };
+}
+
+function comicView() {
+  const stage = viewerStage.getBoundingClientRect();
+  const star = viewerStar.getBoundingClientRect();
+  return {
+    x: zoom.x,
+    y: zoom.y,
+    scale: zoom.scale,
+    star: { x: star.left - stage.left + 10, y: star.top - stage.top + 28 },
+    dark: 0,
+    drain: 0,
+    corners: [0, 0, 1, 0, 1, 1, 0, 1],
+    top: 0,
+    base: 1
+  };
+}
+
+function shadeAround(corners, dark) {
+  const points = [0, 2, 4, 6, 0].map((i) => {
+    const left = zoom.x + corners[i] * zoom.width * zoom.scale;
+    const top = zoom.y + corners[i + 1] * zoom.height * zoom.scale;
+    return left.toFixed(1) + 'px ' + top.toFixed(1) + 'px';
+  });
+  comicShade.style.clipPath = 'polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ' + points.join(', ') + ')';
+  comicShade.style.opacity = dark * 0.93;
 }
 
 function framePanel(corners) {
@@ -55,7 +139,7 @@ function nameArrows(thing, swapped = false) {
   viewerNext.setAttribute('aria-label', (swapped ? 'Previous ' : 'Next ') + thing);
 }
 
-function fitComic() {
+function fitComic(from = null) {
   if (comicBook !== null) {
     return;
   }
@@ -64,9 +148,11 @@ function fitComic() {
     return;
   }
   if (comicReader === null) {
-    const panels = comicPanels(groupRows[currentSlide]);
+    const row = groupRows[currentSlide];
     zoom.image.style.transition = 'none';
-    comicReader = panels.length > 0 ? guideComic(panels) : liftComic();
+    comicReader = readsPages(row)
+      ? liftComic(from ?? { ...comicView(), drain: viewerBar.offsetHeight })
+      : guideComic(comicPanels(row), from);
     showZoom();
     if (document.activeElement === viewerClose) {
       viewerStage.focus({ preventScroll: true });
@@ -82,8 +168,8 @@ function stopComic() {
   comicReader.stop();
   comicReader = null;
   comicShade.remove();
-  comicKeys.replaceChildren();
-  viewer.classList.remove('is-guided', 'is-lifted');
+  clearKeys();
+  viewer.classList.remove('is-guided', 'is-lifted', 'is-paged');
   viewerStage.style.clipPath = '';
   viewerStar.style.transform = '';
   viewerStar.style.opacity = '';
@@ -91,10 +177,18 @@ function stopComic() {
   showZoom();
 }
 
-function guideComic(panels) {
+function clearKeys() {
+  if (comicKeys.contains(document.activeElement)) {
+    viewerStage.focus({ preventScroll: true });
+  }
+  comicKeys.setAttribute('aria-label', 'Panels');
+  comicKeys.replaceChildren();
+}
+
+function guideComic(panels, from) {
   const end = panels.length + 1;
   const sheet = [0, 0, 1, 0, 1, 1, 0, 1];
-  const speed = new Array(16).fill(0);
+  const speed = new Array(17).fill(0);
   let now = null;
   let goal = null;
   let rest = 0;
@@ -102,8 +196,6 @@ function guideComic(panels) {
   let near = -1;
 
   const whole = () => place === 0 || place === end;
-
-  const starHome = () => ({ x: parseFloat(viewerStar.style.left), y: parseFloat(viewerStar.style.top) });
 
   const viewWhole = () => {
     const { left, top, width, height } = zoom.frame;
@@ -122,6 +214,7 @@ function guideComic(panels) {
       0,
       star.x,
       star.y,
+      0,
       ...sheet
     ];
   };
@@ -151,24 +244,20 @@ function guideComic(panels) {
       1,
       comicKeys.offsetLeft - comicKeys.offsetWidth / 2 + key.offsetLeft + key.offsetWidth / 2 - home.x,
       stage.height - comicKeys.offsetHeight + 4 - home.y,
+      0,
       ...corners
     ];
   };
 
   const paint = () => {
-    const [x, y, grow, atX, atY, dark, starX, starY, ...corners] = now;
+    const [x, y, grow, atX, atY, dark, starX, starY, drain, ...corners] = now;
     const scale = Math.exp(grow);
     zoom.scale = scale;
     zoom.x = atX - x * scale;
     zoom.y = atY - y * scale;
     zoom.image.style.transform = 'translate(' + zoom.x + 'px, ' + zoom.y + 'px) scale(' + scale + ')';
-    const points = [0, 2, 4, 6, 0].map((i) => {
-      const left = zoom.x + corners[i] * zoom.width * scale;
-      const top = zoom.y + corners[i + 1] * zoom.height * scale;
-      return left.toFixed(1) + 'px ' + top.toFixed(1) + 'px';
-    });
-    comicShade.style.clipPath = 'polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ' + points.join(', ') + ')';
-    comicShade.style.opacity = dark * 0.93;
+    viewerStage.style.clipPath = drain > 0.5 ? 'inset(0 0 ' + drain.toFixed(1) + 'px 0)' : '';
+    shadeAround(corners, dark);
     viewerStar.style.transform = 'translate(' + starX + 'px, ' + starY + 'px)';
     viewerStar.style.opacity = Math.abs(1 - 2 * dark);
     if (viewerLake !== null && whole()) {
@@ -282,7 +371,18 @@ function guideComic(panels) {
     pulls: false,
     atEnd: () => place === end,
     size: () => {
-      aim(true);
+      if (from === null) {
+        aim(true);
+        return;
+      }
+      const { x, y, scale, star, drain, top, base } = from;
+      const index = panelInView(panels, top, base);
+      const home = starHome();
+      const middle = [zoom.width / 2, zoom.height / 2];
+      now = [...middle, Math.log(scale), x + middle[0] * scale, y + middle[1] * scale, 0, star.x - home.x, star.y - home.y, drain];
+      now.push(...panels[index].corners);
+      from = null;
+      show(index + 1);
     },
     walk,
     side: (step) => {
@@ -333,13 +433,19 @@ function guideComic(panels) {
       show(0);
       return true;
     },
+    leave: () => ({
+      ...comicView(),
+      dark: now[5],
+      corners: now.slice(9),
+      top: whole() ? 0 : panels[place - 1].top
+    }),
     stop: () => {
       gsap.ticker.remove(glide);
     }
   };
 }
 
-function liftComic() {
+function liftComic(from) {
   const echo = { texture: null };
   const roof = 22;
   let width = 0;
@@ -351,23 +457,48 @@ function liftComic() {
   let now = 0;
   let time = 0;
   let wake = 0;
+  let mix = reduceMotion ? 0 : 1;
   let pull = { speed: 0, time: 0 };
+
+  const atEdge = (step) => (step > 0 ? goal > most - 1 : goal < 1);
+
+  const tell = () => {
+    zoomHint.textContent = atEdge(1) ? 'Scroll again for the next comic' : 'Click or scroll to read';
+    viewer.classList.toggle('is-lifted', atEdge(1) === false && atEdge(-1) === false);
+  };
 
   const paint = (step) => {
     const share = most === 0 ? 1 : now / most;
-    const star = share * (width + 44);
-    zoom.y = roof - now;
-    zoom.image.style.transform = 'translate(' + left + 'px, ' + zoom.y + 'px) scale(' + zoom.scale + ')';
-    viewerStar.style.transform = 'translate(' + star + 'px, 0)';
+    const stage = stageSize();
+    const blend = (to, start) => to + (start - to) * mix;
+    const home = starHome();
+    zoom.x = blend(left, from.x);
+    zoom.y = blend(shore - height + most - now, from.y);
+    zoom.scale = blend(width / zoom.width, from.scale);
+    zoom.image.style.transform = 'translate(' + zoom.x + 'px, ' + zoom.y + 'px) scale(' + zoom.scale + ')';
+    viewerStage.style.clipPath = 'inset(0 0 ' + blend(stage.height - shore, from.drain) + 'px 0)';
+    viewerShore.style.transform = 'translateX(' + (zoom.x - left) + 'px) scaleX(' + (zoom.width * zoom.scale) / width + ')';
+    if (comicShade.isConnected) {
+      shadeAround(from.corners, from.dark * mix);
+      if (mix === 0) {
+        comicShade.remove();
+      }
+    }
+    const star = { x: blend(home.x + share * (width + 44), from.star.x), y: blend(home.y, from.star.y) };
+    viewerStar.style.transform = 'translate(' + (star.x - home.x) + 'px, ' + (star.y - home.y) + 'px)';
     if (viewerLake === null) {
       return;
     }
-    const under = Math.max(0, roof - now + height - shore) / height;
-    const over = 0.42 * Math.min(1, (shore - roof) / height);
-    echo.base = shore - under * height;
+    const high = zoom.height * zoom.scale;
+    const under = Math.max(0, zoom.y + high - shore) / high;
+    const over = (100 + mix * 150) / high;
+    echo.x = zoom.x;
+    echo.width = zoom.width * zoom.scale;
+    echo.height = high;
+    echo.base = shore - under * high;
     echo.reach = under + over;
     echo.light = 0.5 * ((under + over) / over) ** 2;
-    viewerLake.star = { x: left - 22 + star, y: shore + 8, light: 1 };
+    viewerLake.star = { x: star.x, y: star.y, light: 1 };
     drawLake(viewerLake, viewerEchoes, 2 + time, step);
   };
 
@@ -379,6 +510,10 @@ function liftComic() {
       now = goal;
     }
     time += step;
+    if (mix > 0) {
+      mix = (1 + comicPace * time) * Math.exp(-comicPace * time);
+      mix = mix < 0.002 ? 0 : mix;
+    }
     const speed = Math.abs(now - before) / step;
     if (speed > 240 && time - wake > 0.28) {
       wake = time;
@@ -387,15 +522,15 @@ function liftComic() {
       stirLake(viewerLake, left + width - 4, shore + 2, force);
     }
     paint(step);
-    if (now === goal && (viewerLake === null || viewerLake.rings.length === 0)) {
+    if (now === goal && mix === 0 && (viewerLake === null || viewerLake.rings.length === 0)) {
       gsap.ticker.remove(rise);
     }
   };
 
   const lift = (to, held = false) => {
     goal = gsap.utils.clamp(0, most, to);
-    viewer.classList.add('is-lifted');
-    if (held || reduceMotion) {
+    tell();
+    if (reduceMotion || (held && mix === 0)) {
       now = goal;
       paint(0);
     } else {
@@ -404,26 +539,32 @@ function liftComic() {
     }
   };
 
-  zoomHint.textContent = 'Scroll to lift the page';
+  const walk = (step, held = false) => {
+    if (atEdge(step) === false) {
+      lift(goal + step * (shore - roof) * 0.6);
+    } else if (step > 0 && held === false) {
+      stepViewer(1);
+    }
+  };
 
   return {
     steps: false,
     pulls: false,
+    atEdge,
+    atEnd: () => atEdge(1),
     size: () => {
       const stage = stageSize();
       const share = most === 0 ? 0 : goal / most;
+      const first = height === 0;
       shore = stage.height - viewerBar.offsetHeight;
-      width = Math.min(gsap.utils.clamp(640, 1000, stage.width * 0.52), zoom.width * 1.1);
+      width = Math.min(readingWidth(zoom.width / zoom.height, shore - roof), zoom.width * 1.1);
       height = (width * zoom.height) / zoom.width;
       left = (stage.width - width) / 2;
       most = Math.max(0, roof + height - shore);
-      goal = share * most;
+      goal = first ? gsap.utils.clamp(0, most, from.top * height - 24) : share * most;
       now = goal;
-      zoom.x = left;
-      zoom.scale = width / zoom.width;
       zoom.frame = { left, top: shore - height, width, height };
       measureViewerLake();
-      viewerStage.style.clipPath = 'inset(0 0 ' + (stage.height - shore) + 'px 0)';
       if (viewerLake !== null) {
         const [words] = viewerEchoes.slice(-1);
         const picture = strip.chosen.image.naturalWidth > 0 ? strip.chosen.image : zoom.image;
@@ -432,17 +573,23 @@ function liftComic() {
             viewerLake.gl.deleteTexture(old.texture);
           }
         }
-        Object.assign(echo, { texture: pictureEcho(viewerLake, picture, width), x: left, width, height });
+        echo.texture = pictureEcho(viewerLake, picture, width);
         viewerEchoes = [words, echo];
       }
+      if (first && from.dark > 0) {
+        viewerStage.append(comicShade);
+      }
+      if (first) {
+        lift(goal);
+      }
       paint(0);
+      tell();
     },
-    walk: (step) => {
-      lift(goal + step * (shore - roof) * 0.6);
-    },
+    walk,
     wheel: (dy) => {
       lift(goal + dy);
     },
+    turn: (step) => walk(step),
     side: () => false,
     hover: () => {},
     drag: ({ y: dy }, stamp) => {
@@ -457,14 +604,50 @@ function liftComic() {
       if (point.x < left || point.x > left + width || point.y > shore) {
         viewer.close();
       } else {
-        lift(goal > most - 2 ? 0 : goal + (shore - roof) * 0.82);
+        walk(1);
       }
     },
     back: () => false,
+    leave: () => ({
+      ...comicView(),
+      drain: stageSize().height - shore,
+      top: (roof - zoom.y) / height,
+      base: (shore - zoom.y) / height
+    }),
     stop: () => {
       gsap.ticker.remove(rise);
+      viewerShore.style.transform = '';
     }
   };
+}
+
+function scrollComic(event, dy) {
+  const size = Math.abs(dy);
+  const step = Math.sign(dy);
+  const notch = size > 60 && size === comicWheel.size && event.timeStamp > comicWheel.until + 360;
+  const fresh =
+    notch || event.timeStamp - comicWheel.last > 140 || size > comicWheel.size * 1.7 + 8 || step === -comicWheel.way;
+  Object.assign(comicWheel, { last: event.timeStamp, size, way: step });
+  if (event.timeStamp < comicWheel.until || (comicWheel.done && fresh === false)) {
+    return;
+  }
+  if (comicWheel.done || fresh) {
+    Object.assign(comicWheel, { done: false, sum: 0 });
+  }
+  if (comicReader.atEdge(step) === false) {
+    comicReader.wheel(dy);
+    if (comicReader.atEdge(step)) {
+      comicWheel.done = true;
+      comicWheel.until = event.timeStamp + (step > 0 && comicReader.atEnd() ? 600 : 200);
+    }
+    return;
+  }
+  comicWheel.sum += dy;
+  if (Math.abs(comicWheel.sum) > 24) {
+    comicWheel.done = true;
+    comicWheel.until = event.timeStamp + 420;
+    comicReader.turn(step);
+  }
 }
 
 function wheelComic(event) {
@@ -478,7 +661,7 @@ function wheelComic(event) {
     return;
   }
   if (comicReader.steps === false) {
-    comicReader.wheel(dy);
+    scrollComic(event, dy);
     return;
   }
   const quiet = event.timeStamp - comicWheel.last > 140;
@@ -541,4 +724,15 @@ viewerStage.addEventListener('pointermove', (event) => {
 
 viewerStage.addEventListener('pointerleave', () => {
   comicReader?.hover(null);
+});
+
+comicWays.addEventListener('click', (event) => {
+  const key = event.target.closest('.way-key');
+  if (key === null) {
+    return;
+  }
+  setWay(key.dataset.way);
+  if (event.detail > 0) {
+    viewerStage.focus({ preventScroll: true });
+  }
 });

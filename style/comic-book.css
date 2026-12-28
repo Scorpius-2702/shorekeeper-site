@@ -81,6 +81,7 @@
   height: 0.3%;
   background-color: rgb(176 224 255 / 0.8);
   opacity: var(--lip, 1);
+  transform: translateY(var(--under, 0));
 }
 
 .leaf::after {
@@ -138,4 +139,29 @@
 
 .page-keys:not(.is-here) .comic-key {
   opacity: 0.72;
+}
+
+/* Read by the page: one numbered key per page, and the two hints take the same room */
+.comic-key > span {
+  position: relative;
+  z-index: 1;
+  display: block;
+  margin-bottom: 0.7rem;
+  font-family: var(--font-data);
+  font-size: 0.86rem;
+}
+
+.is-tight .comic-key:not([aria-current]) > span {
+  visibility: hidden;
+}
+
+.is-paged .viewer-hint {
+  min-width: 14.2rem;
+  text-align: right;
+}
+
+@media (max-width: 1240px) {
+  .is-paged .viewer-hint {
+    display: none;
+  }
 }

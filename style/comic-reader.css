@@ -27,31 +27,31 @@
   cursor: pointer;
 }
 
-.is-guided :is(.viewer-lake, .viewer-shore, .viewer-head, .viewer-meta) {
+.is-guided :is(.viewer-lake, .viewer-shore, .viewer-head, .viewer-meta > :not(.viewer-way)) {
   opacity: 0;
 }
 
-.viewer-meta {
+.viewer-meta > * {
   transition: opacity var(--duration-2);
 }
 
-.is-guided .viewer-meta {
+.is-guided .viewer-meta > :not(.viewer-way) {
   visibility: hidden;
 }
 
-.is-guided :is(.viewer-prev, .viewer-next) {
+:is(.is-guided, .is-paged) :is(.viewer-prev, .viewer-next) {
   opacity: 1;
 }
 
-.is-guided :is(.viewer-prev, .viewer-next) svg {
+:is(.is-guided, .is-paged) :is(.viewer-prev, .viewer-next) svg {
   filter: drop-shadow(0 0 1.5px #03060e) drop-shadow(0 0 5px rgb(3 6 14 / 0.8));
 }
 
-.is-guided .viewer-close {
+:is(.is-guided, .is-paged) .viewer-close {
   opacity: 1;
 }
 
-.is-guided .viewer-close::before {
+:is(.is-guided, .is-paged) .viewer-close::before {
   opacity: 1;
   transform: none;
 }
@@ -73,7 +73,7 @@
     visibility 0s var(--duration-4);
 }
 
-.is-guided .comic-keys {
+:is(.is-guided, .is-paged) .comic-keys {
   transform: translate(-50%, 0);
   opacity: 1;
   visibility: visible;
@@ -144,7 +144,59 @@
   opacity: 1;
 }
 
-/* A page whose panels are not listed rises out of the water instead */
+/* The reader chooses: panel by panel, or the whole page rising out of the water */
+.viewer-shore {
+  transform-origin: 0 50%;
+}
+
+.viewer-way {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.viewer-way > span {
+  opacity: 0.74;
+}
+
+.way-key {
+  position: relative;
+  min-height: 2.6rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  opacity: 0.74;
+  cursor: pointer;
+  transition: opacity var(--duration-1);
+}
+
+.way-key:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  opacity: 1;
+}
+
+.way-key::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0.3rem;
+  height: 6px;
+  background:
+    linear-gradient(90deg, #aeb9ff, #eceeff) 0 0 / 100% 2px no-repeat,
+    linear-gradient(90deg, transparent 22%, #8fa8ff 22%) 0 100% / 100% 1.5px no-repeat;
+  opacity: 0;
+  transition: opacity var(--duration-2);
+}
+
+.way-key[aria-pressed="true"]::after {
+  opacity: 0.9;
+}
+
+.way-key:focus-visible::after {
+  opacity: 0;
+}
+
+/* Read by the page, the picture rises out of the water while scrolling */
 .viewer-hint {
   transition: opacity var(--duration-2);
 }

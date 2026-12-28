@@ -97,7 +97,7 @@ function readZoom() {
 
 function showZoom() {
   const ready = zoom.image !== null || comicBook !== null;
-  const zoomed = isZoomed();
+  const zoomed = zoomsFreely() && isZoomed();
   zoomBox.hidden = ready === false || zoomsFreely() === false;
   zoomHint.hidden = ready === false;
   viewer.classList.toggle('is-zoomed', zoomed);
@@ -292,10 +292,20 @@ function fillViewer(fromEnd = false) {
   const group = row.dataset.group;
   const title = rowTitle(row);
   const ready = groupRows.filter(rowReady);
+  const many = ready.length > 1 || isBook(row);
   viewer.dataset.group = group;
   pointers.clear();
   gesture = null;
   viewerPageCount.hidden = true;
+  viewerTitle.textContent = title;
+  viewerSource.textContent = rowSource(row);
+  viewerPost.hidden = group !== 'comic' || Boolean(row.dataset.link) === false;
+  viewerPost.href = row.dataset.link || '';
+  viewerCount.textContent = (ready.indexOf(row) + 1) + ' / ' + ready.length;
+  viewerCount.hidden = ready.length < 2;
+  viewerPrev.hidden = many === false;
+  viewerNext.hidden = many === false;
+  showWays();
   if (isBook(row)) {
     openBook(row, fromEnd ? rowPages(row).length - 1 : 0);
   } else if (group === 'comic') {
@@ -313,15 +323,6 @@ function fillViewer(fromEnd = false) {
     standStill(frame, 16 / 9);
     checkTrailer(frame, row.dataset.youtube, poster);
   }
-  const many = ready.length > 1 || isBook(row);
-  viewerTitle.textContent = title;
-  viewerSource.textContent = rowSource(row);
-  viewerPost.hidden = group !== 'comic' || Boolean(row.dataset.link) === false;
-  viewerPost.href = row.dataset.link || '';
-  viewerCount.textContent = (ready.indexOf(row) + 1) + ' / ' + ready.length;
-  viewerCount.hidden = ready.length < 2;
-  viewerPrev.hidden = many === false;
-  viewerNext.hidden = many === false;
   measureViewerLake();
 }
 
@@ -533,6 +534,7 @@ window.addEventListener('resize', () => {
   }
   measureViewerLake();
   fitComic();
+  showWays();
 });
 
 viewerCanvas.addEventListener('webglcontextlost', () => {

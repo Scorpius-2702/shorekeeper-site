@@ -100,10 +100,10 @@ function sheetEcho({ left, right, tone }, texture, light, reach) {
   return {
     texture,
     x: left.x,
-    base: left.base,
+    base: left.echo ?? left.base,
     height: left.base - left.top,
     w: left.w,
-    far: { x: right.x, base: right.base, height: right.base - right.top, w: right.w },
+    far: { x: right.x, base: right.echo ?? right.base, height: right.base - right.top, w: right.w },
     light: light * (1 - tone),
     reach
   };
@@ -284,8 +284,11 @@ function unfoldBook(row, page) {
   const far = paperEye.far * (desk ? Math.max(1, last / 3) : 1);
   const keys = [];
   const speed = {};
-  const view = { scale: 1, base: 0, room: 0 };
+  const view = { scale: 1, base: 0, room: 0, roof: 22 };
   const pull = { on: false, from: 0, speed: 0, time: 0 };
+  let paged = desk && readsPages(row);
+  let lift = 0;
+  let wake = 0;
   let widths = [];
   let flat = [];
   let title = null;
@@ -295,7 +298,7 @@ function unfoldBook(row, page) {
   let rest = 0;
   let clock = 0;
   let place = 0;
-  let here = desk ? 0 : page;
+  let here = desk && paged === false ? 0 : page;
   let near = -1;
 
   const leaves = pages.map(() => {
@@ -308,7 +311,7 @@ function unfoldBook(row, page) {
     viewerStage.append(comicShade);
   }
 
-  const whole = () => desk === false || place === 0 || place === end;
+  const whole = () => desk === false || (paged === false && (place === 0 || place === end));
 
   const sizeLeaf = (leaf, width, height) => {
     Object.assign(leaf, { width, height });
@@ -381,8 +384,17 @@ function unfoldBook(row, page) {
     const joints = foldJoints(widths, state.turn, deep);
     const at = bend(joints, state.x);
     const middle = desk ? joints.at(-1).x / 2 : at.x;
-    const eye = { x: at.x + (middle - at.x) * state.fold, y: paperEye.y, far };
     const scale = Math.exp(state.grow);
+    const high = stageSize().height;
+    const ebb = (1 - state.wet) * (high - view.base) + Math.max(0, 1 - state.wet * 6) * 3 * high;
+    const over = state.y + (view.base + ebb - state.atY) / scale;
+    const surf = Math.min(paperTall, over);
+    const low = over - (0.56 * paperTall * view.scale) / scale;
+    const eye = {
+      x: at.x + (middle - at.x) * state.fold * (1 - state.wet),
+      y: paperEye.y + (low - paperEye.y) * state.wet,
+      far
+    };
     const put = (joint, top, base) => {
       const edge = edgeAt(eye, joint, top, base);
       return {
@@ -392,16 +404,19 @@ function unfoldBook(row, page) {
         w: edge.w
       };
     };
-    return { joints, put };
+    return { joints, put, surf };
   };
 
-  const sheetsOf = ({ joints, put }) => {
-    const edges = joints.map((joint) => put(joint, 0, paperTall));
+  const sheetsOf = ({ joints, put, surf }, state) => {
+    const edges = joints.map((joint) => {
+      const edge = put(joint, 0, paperTall);
+      return { ...edge, echo: 2 * put(joint, surf, surf).base - edge.base };
+    });
     return widths.map((width, seat) => ({
       number: seatOf(seat),
       left: edges[seat],
       right: edges[seat + 1],
-      tone: foldTone(joints[seat], joints[seat + 1], width)
+      tone: foldTone(joints[seat], joints[seat + 1], width) + gsap.utils.clamp(0, 1.5, Math.abs(seat - state.turn)) * 0.46 * state.wet
     }));
   };
 
@@ -424,7 +439,30 @@ function unfoldBook(row, page) {
       fold: 1,
       deep,
       tight: 0,
+      wet: 0,
       turn,
+      ...cornersOf([-3000, -200, 9000, -200, 9000, 1200, -3000, 1200])
+    };
+  };
+
+  const pageScale = () => readingWidth(pages[here].ratio, view.base - view.roof) / widths[seatOf(here)];
+
+  const pageLift = () => Math.max(0, view.roof + paperTall * pageScale() - view.base);
+
+  const aimPage = () => {
+    const scale = pageScale();
+    return {
+      x: middleOf(here),
+      y: paperTall - (pageLift() - lift) / scale,
+      grow: Math.log(scale),
+      atX: stageSize().width / 2,
+      atY: view.base,
+      dark: 0,
+      fold: 1,
+      deep: 0.9,
+      tight: 0,
+      wet: 1,
+      turn: seatOf(here),
       ...cornersOf([-3000, -200, 9000, -200, 9000, 1200, -3000, 1200])
     };
   };
@@ -458,12 +496,18 @@ function unfoldBook(row, page) {
       fold: 0,
       deep: now.deep,
       tight: 0,
+      wet: 0,
       turn: seat,
       ...cornersOf(panel.corners.map((share, i) => (i % 2 === 0 ? flat[seat] + share * widths[seat] : share * paperTall)))
     };
   };
 
   const aimStar = (state) => {
+    if (paged) {
+      const wide = widths[seatOf(here)] * pageScale() + 44;
+      const share = pageLift() === 0 ? 1 : lift / pageLift();
+      return { starX: stageSize().width / 2 + (share - 0.5) * wide * way, starY: view.base + 8 };
+    }
     if (whole() === false) {
       const box = comicKeys.querySelector('[aria-current]').getBoundingClientRect();
       return { starX: box.left + box.width / 2, starY: stageSize().height - comicKeys.offsetHeight + 4 };
@@ -471,7 +515,7 @@ function unfoldBook(row, page) {
     if (desk === false) {
       return { starX: stageSize().width - 34, starY: view.base + 27 };
     }
-    const sheets = sheetsOf(look(state));
+    const sheets = sheetsOf(look(state), state);
     if (near !== -1) {
       const { x, base } = sheetLine(sheets[seatOf(near)], 0.5);
       return { starX: x, starY: base + 26 };
@@ -480,7 +524,9 @@ function unfoldBook(row, page) {
     return { starX: edge.x - 20 * way, starY: edge.base + 8 };
   };
 
-  const echoesOf = (sheets) => {
+  const echoesOf = (sheets, surf) => {
+    const under = 1 - surf / paperTall;
+    const over = 0.17 + (110 / paperTall / Math.exp(now.grow) - 0.17) * now.wet;
     const back = [...sheets].sort((a, b) => Math.abs(seatOf(b.number) - now.turn) - Math.abs(seatOf(a.number) - now.turn));
     const echoes = [];
     for (const sheet of back) {
@@ -490,7 +536,7 @@ function unfoldBook(row, page) {
         leaf.texture = pictureEcho(viewerLake, image, 480);
       }
       if (leaf.texture !== null) {
-        echoes.push(sheetEcho(sheet, leaf.texture, 0.44, 0.17));
+        echoes.push(sheetEcho(sheet, leaf.texture, 0.44 * ((under + over) / over) ** 2, under + over));
       }
     }
     return title === null ? echoes : [...echoes, title];
@@ -498,10 +544,15 @@ function unfoldBook(row, page) {
 
   const paint = (step = 0) => {
     const seen = look(now);
-    shown = sheetsOf(seen);
+    const under = 1 - seen.surf / paperTall;
+    shown = sheetsOf(seen, now);
     for (const sheet of shown) {
       const { paper, width, height } = leaves[sheet.number];
       paper.style.transform = sheetMatrix(sheet, width, height);
+      if (desk) {
+        paper.style.clipPath = under < 0.0005 ? '' : 'inset(0 0 ' + (under * 100).toFixed(3) + '% 0)';
+        paper.style.setProperty('--under', (-under * height).toFixed(1) + 'px');
+      }
       paper.style.zIndex = 60 - Math.round(Math.abs(seatOf(sheet.number) - now.turn) * 2);
       paper.style.setProperty('--tone', sheet.tone.toFixed(3));
       paper.style.setProperty('--lip', (1 - now.dark).toFixed(2));
@@ -519,7 +570,7 @@ function unfoldBook(row, page) {
     }
     if (viewerLake !== null && now.dark < 0.96 && isZoomed() === false) {
       viewerLake.star = { x: now.starX, y: now.starY, light: 1 - now.dark };
-      drawLake(viewerLake, echoesOf(shown), 2 + clock, step);
+      drawLake(viewerLake, echoesOf(shown, seen.surf), 2 + clock, step);
     }
   };
 
@@ -541,6 +592,13 @@ function unfoldBook(row, page) {
       now[name] = to + (now[name] - to + push * step) * fade;
       speed[name] = ((speed[name] ?? 0) - comicPace * push * step) * fade;
     }
+    const rush = Math.abs(speed.y ?? 0) * Math.exp(now.grow);
+    if (paged && rush > 240 && clock - wake > 0.28) {
+      wake = clock;
+      const { left, right } = shown.find(({ number }) => number === here);
+      stirLake(viewerLake, left.x + 4, view.base + 2, Math.min(0.7, rush / 2300));
+      stirLake(viewerLake, right.x - 4, view.base + 2, Math.min(0.7, rush / 2300));
+    }
     if (rest <= 0) {
       stand();
     }
@@ -554,7 +612,7 @@ function unfoldBook(row, page) {
   };
 
   const aim = (still = reduceMotion) => {
-    goal = whole() ? aimWhole() : aimPanel();
+    goal = paged ? aimPage() : whole() ? aimWhole() : aimPanel();
     Object.assign(goal, aimStar(goal));
     if (still) {
       stand();
@@ -562,7 +620,7 @@ function unfoldBook(row, page) {
       return;
     }
     for (let i = 0; i < 8; i++) {
-      if (whole()) {
+      if (whole() || paged) {
         goal['c' + i] = now['c' + i];
       } else if (now.dark < 0.02) {
         now['c' + i] = goal['c' + i];
@@ -583,14 +641,20 @@ function unfoldBook(row, page) {
     Object.assign(zoom, { x: left, y: top, frame: { left, top, ...box } });
   };
 
+  const atEdge = (step) => (step > 0 ? lift > pageLift() - 1 : lift < 1);
+
   const label = () => {
-    const thing = desk === false ? 'page' : whole() ? 'item' : 'panel';
-    viewer.classList.toggle('is-guided', whole() === false);
+    const thing = desk === false || paged ? 'page' : whole() ? 'item' : 'panel';
+    const ends = paged ? here === last && atEdge(1) : place === end;
+    viewer.classList.toggle('is-guided', whole() === false && paged === false);
+    viewer.classList.toggle('is-paged', paged);
+    viewer.classList.toggle('is-lifted', paged && ends === false && (here > 0 || atEdge(-1) === false));
     nameArrows(thing, way === -1 && thing !== 'item');
     viewerPageCount.textContent = desk ? pages.length + ' pages' : 'Page ' + (here + 1) + ' / ' + pages.length;
+    viewerPageCount.hidden = paged;
     showZoom();
     if (desk) {
-      zoomHint.textContent = place === end ? 'Scroll again for the next comic' : 'Click or scroll to read';
+      zoomHint.textContent = ends ? 'Scroll again for the next comic' : 'Click or scroll to read';
     }
     for (const { button, number, stop } of keys) {
       const lit = whole() === false && (stop === -1 ? number === here : stop === place);
@@ -612,8 +676,15 @@ function unfoldBook(row, page) {
     sharpen();
   };
 
-  const turnTo = (number) => {
+  const raise = (to) => {
+    lift = gsap.utils.clamp(0, pageLift(), to);
+    label();
+    aim();
+  };
+
+  const turnTo = (number, base = false) => {
     here = gsap.utils.clamp(0, last, number);
+    lift = base ? pageLift() : 0;
     frame();
     label();
     aim();
@@ -623,8 +694,22 @@ function unfoldBook(row, page) {
     }
   };
 
+  const turnPage = (step) => {
+    if (step > 0) {
+      turnTo(here + 1);
+    } else if (here > 0) {
+      turnTo(here - 1, true);
+    }
+  };
+
   const walk = (step, held = false) => {
-    if (desk === false) {
+    if (paged) {
+      if (atEdge(step) === false) {
+        raise(lift + step * (view.base - view.roof) * 0.6);
+      } else if (held === false) {
+        turnPage(step);
+      }
+    } else if (desk === false) {
       if (here + step >= 0 && (here + step <= last || held === false)) {
         turnTo(here + step);
       }
@@ -658,10 +743,17 @@ function unfoldBook(row, page) {
   };
 
   const layKeys = () => {
-    const room = Math.min(stageSize().width * 0.6, 1100) - pages.length * 12;
+    const middle = stageSize().width / 2;
+    const words = paged ? viewerMeta : comicWays;
+    const left = paged ? viewerTitle.getBoundingClientRect().right : 0;
+    const free = Math.min(middle - left, words.getBoundingClientRect().left - middle);
+    const room = Math.min(middle * 1.2, 1100, free * 2 - 40) - pages.length * 12;
     const wide = Math.min(81, room / stops.length);
-    const single = wide < 22;
+    const single = paged || wide < 22;
     keys.length = 0;
+    clearKeys();
+    comicKeys.classList.toggle('is-tight', paged && room / pages.length < 19);
+    comicKeys.setAttribute('aria-label', paged ? 'Pages' : 'Panels');
     comicKeys.style.setProperty('--key', (single ? Math.min(81, room / pages.length) : wide) + 'px');
     comicKeys.replaceChildren(
       ...pages.map((page, number) => {
@@ -674,7 +766,12 @@ function unfoldBook(row, page) {
           button.type = 'button';
           button.className = 'comic-key';
           button.setAttribute('aria-label', 'Page ' + (number + 1) + (single ? '' : ', panel ' + (i + 1)));
-          button.addEventListener('click', () => show(first + i));
+          button.addEventListener('click', () => (paged ? turnTo(number) : show(first + i)));
+          if (paged) {
+            const mark = document.createElement('span');
+            mark.textContent = number + 1;
+            button.append(mark);
+          }
           keys.push({ button, number, stop: single ? -1 : first + i });
           group.append(button);
         }
@@ -704,13 +801,42 @@ function unfoldBook(row, page) {
       openBook(row, here);
       return;
     }
+    const share = now === null || pageLift() === 0 ? 0 : lift / pageLift();
     measure();
-    if (desk) {
-      layKeys();
-    }
+    lift = share * pageLift();
     frame();
     label();
+    if (desk) {
+      layKeys();
+      label();
+    }
     aim(true);
+  };
+
+  const change = () => {
+    const next = readsPages(row);
+    if (desk === false || next === paged) {
+      return;
+    }
+    if (next) {
+      const { number, panel } = stops[place - 1] ?? { number: here, panel: { top: 0 } };
+      here = number;
+      paged = true;
+      lift = gsap.utils.clamp(0, pageLift(), panel.top * paperTall * pageScale() - 24);
+      near = -1;
+      label();
+      aim();
+      sharpen();
+    } else {
+      const scale = pageScale();
+      const base = 1 - (pageLift() - lift) / scale / paperTall;
+      const own = stops.filter(({ number }) => number === here);
+      const index = panelInView(own.map(({ panel }) => panel), base - (view.base - view.roof) / scale / paperTall, base);
+      paged = false;
+      show(stops.indexOf(own[index]) + 1);
+    }
+    layKeys();
+    label();
   };
 
   const rise = (cover) => {
@@ -722,7 +848,7 @@ function unfoldBook(row, page) {
       viewer.classList.add('is-risen');
       const scale = cover.height / paperTall;
       Object.assign(now, { grow: Math.log(scale), atX: 0, atY: cover.bottom - (paperTall / 2) * scale });
-      now.atX = cover.left - sheetsOf(look(now))[seatOf(0)].left.x;
+      now.atX = cover.left - sheetsOf(look(now), now)[seatOf(here)].left.x;
     }
     Object.assign(now, aimStar(now));
     stirLake(viewerLake, stageSize().width / 2, view.base, 1);
@@ -731,12 +857,19 @@ function unfoldBook(row, page) {
   };
 
   const reader = {
-    steps: true,
+    get steps() {
+      return paged === false;
+    },
     pulls: desk === false,
-    atEnd: () => (desk ? place === end : here === last),
+    atEdge,
+    atEnd: () => (desk && paged === false ? place === end : here === last),
     walk,
+    wheel: (dy) => {
+      raise(lift + dy);
+    },
+    turn: turnPage,
     side: (step) => {
-      if (desk === false) {
+      if (desk === false || paged) {
         turnTo(here + step * way);
       } else if (whole()) {
         return false;
@@ -757,6 +890,15 @@ function unfoldBook(row, page) {
       }
     },
     drag: (step, stamp, moved) => {
+      if (paged) {
+        const gap = stamp - pull.time;
+        pull.speed = gap > 120 ? 0 : pull.speed * 0.6 + (step.y / Math.max(1, gap)) * 400;
+        pull.time = stamp;
+        raise(lift - step.y);
+        now.y = goal.y;
+        speed.y = 0;
+        return;
+      }
       if (desk) {
         return;
       }
@@ -778,6 +920,10 @@ function unfoldBook(row, page) {
       paint();
     },
     drop: (moved) => {
+      if (paged) {
+        raise(lift - pull.speed * 0.22);
+        return;
+      }
       if (desk) {
         if (Math.abs(moved.y) > 60) {
           walk(moved.y < 0 ? 1 : -1);
@@ -798,7 +944,15 @@ function unfoldBook(row, page) {
     },
     tap: (point) => {
       const spot = spotAt(point);
-      if (desk === false && (isZoomed() || spot?.number === here)) {
+      if (paged) {
+        if (spot === null || point.y > view.base) {
+          viewer.close();
+        } else if (spot.number === here) {
+          walk(1);
+        } else {
+          turnTo(spot.number);
+        }
+      } else if (desk === false && (isZoomed() || spot?.number === here)) {
         tapImage(point);
       } else if (whole() && spot === null) {
         viewer.close();
@@ -819,7 +973,7 @@ function unfoldBook(row, page) {
       }
     },
     back: () => {
-      if (whole()) {
+      if (whole() || paged) {
         return false;
       }
       show(0);
@@ -859,6 +1013,7 @@ function unfoldBook(row, page) {
     leaves,
     reader,
     size,
+    change,
     rise,
     sharpen,
     lake: () => {
@@ -884,7 +1039,7 @@ function unfoldBook(row, page) {
       paint();
     },
     get state() {
-      return { place, here, end, near, now, goal };
+      return { place, here, end, near, now, goal, paged, lift, most: pageLift() };
     }
   };
 }
