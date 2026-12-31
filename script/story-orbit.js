@@ -149,12 +149,6 @@ uniform vec2 box;
 uniform float night;
 uniform float narrow;
 uniform float rem;
-uniform vec3 gaze;
-float glint(vec2 away, float big) {
-  vec2 q = abs(away) / vec2(big * 0.62, big);
-  float body = sqrt(q.x) + sqrt(q.y);
-  return smoothstep(1.08, 0.82, body) + 0.35 * exp(-dot(away, away) / (big * big * 0.16));
-}
 float shown(vec2 p) {
   float y = p.y / rem;
   float top = narrow > 0.5
@@ -175,7 +169,6 @@ void main() {
   vec3 base = texture(photo, at / vec2(1472.0, 2616.0)).rgb;
   vec4 lamp = texture(light, at / full);
   vec3 seen = base * lamp.rgb * 1.25 + vec3(0.66, 0.84, 1.08) * lamp.a * (0.30 + base * 1.15);
-  seen += vec3(0.86, 0.95, 1.0) * gaze.z * (glint(at - vec2(728.0, 526.0) - gaze.xy, 17.0) + glint(at - vec2(905.0, 588.0) - gaze.xy * 0.8, 14.0));
   float peak = max(seen.r, max(seen.g, seen.b));
   seen = mix(seen, 1.0 - exp(-seen * 1.6), smoothstep(0.86, 1.5, peak) * night);
   vec3 part = seen / max(base, vec3(0.004));
@@ -472,9 +465,6 @@ function drawOrbit() {
     set('night', night);
     set('narrow', narrowScreen.matches ? 1 : 0);
     set('rem', orbit.rem);
-    const look = (gap, span) => gsap.utils.clamp(-1, 1, gap / art.scale / span);
-    const shine = night * gsap.utils.clamp(0, 1, (orb.z / orbit.depth) * 2.4);
-    set('gaze', look(orb.x - art.x - 816 * art.scale, 900) * 12, look(orb.y - art.y - 560 * art.scale, 700) * 6, shine);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
   const path = begin(kits.path);

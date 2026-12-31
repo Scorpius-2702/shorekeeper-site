@@ -565,7 +565,7 @@ viewer.addEventListener('keydown', (event) => {
     event.stopPropagation();
   } else if (event.key === 'Escape') {
     event.stopPropagation();
-    if (isZoomed()) {
+    if (zoomsFreely() && isZoomed()) {
       event.preventDefault();
       zoomCenter(zoom.fit);
     }

@@ -654,7 +654,7 @@ function unfoldBook(row, page) {
     viewerPageCount.hidden = paged;
     showZoom();
     if (desk) {
-      zoomHint.textContent = ends ? 'Scroll again for the next comic' : 'Click or scroll to read';
+      zoomHint.textContent = ends ? 'Arrows for the next comic' : 'Click or scroll to read';
     }
     for (const { button, number, stop } of keys) {
       const lit = whole() === false && (stop === -1 ? number === here : stop === place);
@@ -695,11 +695,11 @@ function unfoldBook(row, page) {
   };
 
   const turnPage = (step) => {
-    if (step > 0) {
-      turnTo(here + 1);
-    } else if (here > 0) {
-      turnTo(here - 1, true);
+    if (here + step < 0 || here + step > last) {
+      return false;
     }
+    turnTo(here + step, step < 0);
+    return true;
   };
 
   const walk = (step, held = false) => {
@@ -710,13 +710,11 @@ function unfoldBook(row, page) {
         turnPage(step);
       }
     } else if (desk === false) {
-      if (here + step >= 0 && (here + step <= last || held === false)) {
+      if (here + step >= 0 && here + step <= last) {
         turnTo(here + step);
       }
     } else if (place + step <= end) {
       show(Math.max(0, place + step));
-    } else if (held === false) {
-      stepViewer(1);
     }
   };
 

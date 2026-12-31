@@ -315,7 +315,7 @@ function guideComic(panels, from) {
     }
     viewer.classList.toggle('is-guided', whole() === false);
     nameArrows(whole() ? 'item' : 'panel');
-    zoomHint.textContent = place === end ? 'Scroll again for the next comic' : 'Click or scroll to read';
+    zoomHint.textContent = place === end ? 'Arrows for the next comic' : 'Click or scroll to read';
     Array.from(comicKeys.children).forEach((key, i) => {
       if (i === place - 1) {
         key.setAttribute('aria-current', 'true');
@@ -326,11 +326,9 @@ function guideComic(panels, from) {
     aim();
   };
 
-  const walk = (step, held = false) => {
+  const walk = (step) => {
     if (place + step <= end) {
       show(Math.max(0, place + step));
-    } else if (held === false) {
-      stepViewer(1);
     }
   };
 
@@ -463,7 +461,7 @@ function liftComic(from) {
   const atEdge = (step) => (step > 0 ? goal > most - 1 : goal < 1);
 
   const tell = () => {
-    zoomHint.textContent = atEdge(1) ? 'Scroll again for the next comic' : 'Click or scroll to read';
+    zoomHint.textContent = atEdge(1) ? 'Arrows for the next comic' : 'Click or scroll to read';
     viewer.classList.toggle('is-lifted', atEdge(1) === false && atEdge(-1) === false);
   };
 
@@ -539,11 +537,9 @@ function liftComic(from) {
     }
   };
 
-  const walk = (step, held = false) => {
+  const walk = (step) => {
     if (atEdge(step) === false) {
       lift(goal + step * (shore - roof) * 0.6);
-    } else if (step > 0 && held === false) {
-      stepViewer(1);
     }
   };
 
@@ -589,7 +585,7 @@ function liftComic(from) {
     wheel: (dy) => {
       lift(goal + dy);
     },
-    turn: (step) => walk(step),
+    turn: () => false,
     side: () => false,
     hover: () => {},
     drag: ({ y: dy }, stamp) => {
@@ -638,15 +634,14 @@ function scrollComic(event, dy) {
     comicReader.wheel(dy);
     if (comicReader.atEdge(step)) {
       comicWheel.done = true;
-      comicWheel.until = event.timeStamp + (step > 0 && comicReader.atEnd() ? 600 : 200);
+      comicWheel.until = event.timeStamp + 200;
     }
     return;
   }
   comicWheel.sum += dy;
-  if (Math.abs(comicWheel.sum) > 24) {
+  if (Math.abs(comicWheel.sum) > 24 && comicReader.turn(step)) {
     comicWheel.done = true;
     comicWheel.until = event.timeStamp + 420;
-    comicReader.turn(step);
   }
 }
 
@@ -675,12 +670,16 @@ function wheelComic(event) {
     return;
   }
   comicWheel.done = false;
+  if (dy > 0 && comicReader.atEnd()) {
+    comicWheel.sum = 0;
+    return;
+  }
   comicWheel.sum += dy;
   if (Math.abs(comicWheel.sum) > 24) {
     comicReader.walk(Math.sign(comicWheel.sum));
     comicWheel.sum = 0;
     comicWheel.done = true;
-    comicWheel.until = event.timeStamp + (comicReader?.atEnd() ? 900 : 420);
+    comicWheel.until = event.timeStamp + 420;
   }
 }
 
